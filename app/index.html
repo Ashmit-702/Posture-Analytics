@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sport Tracker</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e7eaf0; --muted:#8a93a6; --accent:#f97316; --ok:#22c55e; --bad:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:12px; }
+  header h1 { font-size:20px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  .sports { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .sport { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; cursor:pointer; }
+  .sport.active { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .sport h3 { margin:0 0 6px; font-size:16px; }
+  .sport p { margin:0; color:var(--muted); font-size:13px; line-height:1.4; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-top:16px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:28px; text-align:center; color:var(--muted); cursor:pointer; }
+  .drop.over { border-color:var(--accent); color:var(--text); }
+  .drop strong { color:var(--text); }
+  button { background:var(--accent); color:#111; border:0; border-radius:8px; padding:10px 18px; font-weight:600; cursor:pointer; font-size:14px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:500; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .file { color:var(--muted); font-size:13px; }
+  .status { font-size:13px; padding:4px 10px; border-radius:999px; background:var(--line); }
+  .status.running { color:#fbbf24; }
+  .status.done { color:var(--ok); }
+  .status.failed { color:var(--bad); }
+  pre.log { background:#0b0d11; border:1px solid var(--line); border-radius:8px; padding:12px; height:260px; overflow:auto; font:12px/1.5 Consolas, monospace; color:#c9d1e0; margin:12px 0 0; white-space:pre-wrap; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  @media (max-width:760px) { .sports, .grid { grid-template-columns:1fr; } }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .stat { background:#0b0d11; border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .stat .k { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .stat .v { font-size:22px; font-weight:700; margin-top:4px; }
+  .stat .r { color:var(--muted); font-size:12px; margin-top:2px; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin-top:8px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--accent); }
+  video { width:100%; border-radius:8px; background:#000; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  .hidden { display:none; }
+  .issue { background:#0b0d11; border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; font-size:13px; line-height:1.5; }
+  .issue-head { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .issue h4 { margin:0; font-size:14px; }
+  .issue p { margin:6px 0; }
+  .issue .count { color:var(--muted); font-size:12px; }
+  .sev { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; }
+  .sev.high { background:#3d1717; color:var(--bad); }
+  .sev.medium { background:#3b2f0b; color:var(--warn); }
+  .ok { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:#0d3328; color:var(--ok); }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-top:8px; }
+  .thumbs figure { margin:0; }
+  .thumbs img { width:100%; border-radius:6px; border:1px solid var(--line); }
+  .thumbs figcaption { color:var(--muted); font-size:11px; margin-top:3px; }
+</style>
+</head>
+<body>
+<header><h1>Sport Tracker</h1><span>pose tracking &middot; RTMW whole-body</span></header>
+<main>
+
+  <h2>1. Choose sport</h2>
+  <div class="sports" id="sports"></div>
+
+  <div class="card">
+    <h2>2. Upload video</h2>
+    <div class="drop" id="drop">
+      <strong>Drop a video here</strong> or click to choose (.mp4, .webm, .ogv)
+      <input type="file" id="file" accept="video/*" class="hidden">
+    </div>
+    <div class="row">
+      <span class="file" id="fileName">No file selected</span>
+      <button id="analyze" disabled>Analyse</button>
+      <span class="status" id="status">idle</span>
+    </div>
+  </div>
+
+  <div class="card" id="logCard">
+    <h2>Tracking log</h2>
+    <pre class="log" id="log">Waiting for a job.</pre>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2>Results</h2>
+    <div class="stats" id="stats"></div>
+    <div id="review"></div>
+    <div class="grid">
+      <div>
+        <h2>Annotated video</h2>
+        <video id="video" controls></video>
+      </div>
+      <div>
+        <h2>Per-frame metrics</h2>
+        <p class="file" style="margin:0 0 10px">Joint angles in degrees, one row per frame.</p>
+        <a id="csv" href="#"><button class="ghost">Download metrics.csv</button></a>
+      </div>
+    </div>
+  </div>
+
+</main>
+<script>
+const state = { sport: null, sports: {}, file: null, job: null, timer: null };
+const $ = id => document.getElementById(id);
+
+const LABELS = {
+  knee_L: "Left knee", knee_R: "Right knee", hip_L: "Left hip", hip_R: "Right hip",
+  trunk_lean: "Trunk lean", wrist_L: "Left wrist", wrist_R: "Right wrist"
+};
+const RANGE = { knee_L:[60,180], knee_R:[60,180], hip_L:[60,180], hip_R:[60,180], trunk_lean:[0,60], wrist_L:[120,180], wrist_R:[120,180] };
+
+async function loadSports() {
+  const res = await fetch("/api/sports");
+  state.sports = await res.json();
+  state.sport = "basketball";
+  renderSports();
+}
+
+function renderSports() {
+  $("sports").innerHTML = Object.entries(state.sports).map(([k, s]) =>
+    `<div class="sport ${k === state.sport ? "active" : ""}" data-k="${k}">
+       <h3>${s.label}</h3><p>${s.focus}</p></div>`).join("");
+  document.querySelectorAll(".sport").forEach(el => el.onclick = () => {
+    state.sport = el.dataset.k; renderSports();
+  });
+}
+
+function setFile(f) {
+  if (!f) return;
+  state.file = f;
+  $("fileName").textContent = `${f.name} (${(f.size / 1048576).toFixed(1)} MB)`;
+  $("analyze").disabled = false;
+}
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => setFile(e.target.files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); setFile(e.dataTransfer.files[0]); };
+
+function setStatus(s) {
+  const el = $("status");
+  el.textContent = s;
+  el.className = "status " + (s === "running" ? "running" : s === "done" ? "done" : s === "failed" ? "failed" : "");
+}
+
+$("analyze").onclick = async () => {
+  if (!state.file) return;
+  $("analyze").disabled = true;
+  $("resultCard").classList.add("hidden");
+  setStatus("uploading");
+  const qs = new URLSearchParams({ sport: state.sport, name: state.file.name });
+  const res = await fetch("/api/analyze?" + qs, { method: "POST", body: state.file });
+  if (!res.ok) { setStatus("failed"); $("analyze").disabled = false; return; }
+  const { job_id } = await res.json();
+  state.job = job_id;
+  setStatus("running");
+  poll();
+};
+
+async function poll() {
+  clearTimeout(state.timer);
+  const res = await fetch(`/api/jobs/${state.job}`);
+  const job = await res.json();
+  $("log").textContent = job.log.join("\n");
+  $("log").scrollTop = $("log").scrollHeight;
+  setStatus(job.status);
+  if (job.status === "running") { state.timer = setTimeout(poll, 1000); return; }
+  $("analyze").disabled = false;
+  if (job.status === "done") showResults(job);
+}
+
+function showResults(job) {
+  const s = job.summary;
+  const sport = state.sports[job.sport];
+  const cards = [
+    `<div class="stat"><div class="k">Frames with person</div><div class="v">${s.frames_with_person}</div><div class="r">${sport.label}</div></div>`
+  ];
+  for (const [key, st] of Object.entries(s.metrics)) {
+    const [lo, hi] = RANGE[key] || [0, 180];
+    const pct = Math.max(0, Math.min(100, (st.mean - lo) / (hi - lo) * 100));
+    cards.push(`<div class="stat">
+      <div class="k">${LABELS[key] || key}</div>
+      <div class="v">${st.mean.toFixed(0)}&deg;</div>
+      <div class="r">min ${st.min.toFixed(0)}&deg; &middot; max ${st.max.toFixed(0)}&deg;</div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>`);
+  }
+  $("stats").innerHTML = cards.join("");
+  $("video").src = `/api/jobs/${state.job}/annotated.mp4`;
+  $("csv").href = `/api/jobs/${state.job}/metrics.csv`;
+  $("resultCard").classList.remove("hidden");
+  loadReview();
+}
+
+async function loadReview() {
+  const box = $("review");
+  box.innerHTML = "";
+  const res = await fetch(`/api/jobs/${state.job}/review.json`);
+  if (!res.ok) return;  // not a shooting sport, or review was not produced
+  const r = await res.json();
+  const sev = s => `<span class="sev ${s.toLowerCase()}">${s}</span>`;
+  const issues = r.issues.map(it => {
+    const thumbs = it.frames.map(f =>
+      `<figure><img src="/api/jobs/${state.job}/${f.image}" alt="frame ${f.frame}">
+       <figcaption>Frame ${f.frame} (about ${f.seconds} s)</figcaption></figure>`).join("");
+    const status = it.count ? sev(it.severity) : `<span class="ok">Not seen</span>`;
+    return `<div class="issue">
+      <div class="issue-head"><h4>${it.title}</h4>${status}</div>
+      <p class="count">${it.count ? `Flagged in ${it.count} frame${it.count > 1 ? "s" : ""}` : "No problem found"}</p>
+      <p><b>What it means:</b> ${it.why}</p>
+      <p><b>What to do:</b> ${it.fix}</p>
+      <div class="thumbs">${thumbs}</div></div>`;
+  }).join("");
+  const rel = r.release
+    ? `At release (frame ${r.release.frame}, about ${r.release.seconds} s): elbow ${r.release.elbow_angle}°, wrist ${r.release.wrist_flex}°, body lean ${r.release.trunk_lean}°.`
+    : "";
+  box.innerHTML = `<h2 style="margin-top:18px">Shooting form review</h2>
+    <p class="file" style="margin:0 0 10px">${r.flagged_frames} of ${r.usable_frames} clear frames need a correction. ${rel}</p>
+    ${issues}
+    <p class="file" style="margin-top:8px">${r.disclaimer}</p>`;
+}
+
+loadSports();
+</script>
+</body>
+</html>

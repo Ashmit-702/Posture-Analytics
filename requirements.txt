@@ -1,0 +1,6 @@
+numpy
+opencv-python
+rtmlib
+onnxruntime-gpu
+scipy
+pytest

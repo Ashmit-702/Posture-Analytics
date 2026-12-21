@@ -1,0 +1,431 @@
+{
+  "clip": "IMG_4607.MOV",
+  "shooting_arm": "left",
+  "total_frames": 410,
+  "usable_frames": 407,
+  "flagged_frames": 10,
+  "release": {
+    "frame": 303,
+    "seconds": 5.1,
+    "elbow_angle": 174,
+    "wrist_flex": 177,
+    "trunk_lean": 2
+  },
+  "issues": [
+    {
+      "id": "elbow_out",
+      "title": "Elbow sticks out to the side",
+      "severity": "High",
+      "why": "The elbow is far from the body line, so the ball drifts sideways.",
+      "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it.",
+      "short": "Bring the elbow under the ball, pointing at the basket.",
+      "count": 9,
+      "frames": [
+        {
+          "frame": 295,
+          "seconds": 4.9,
+          "image": "frames/wrong_295.jpg"
+        },
+        {
+          "frame": 296,
+          "seconds": 4.9,
+          "image": "frames/wrong_296.jpg"
+        },
+        {
+          "frame": 297,
+          "seconds": 5.0,
+          "image": "frames/wrong_297.jpg"
+        }
+      ]
+    },
+    {
+      "id": "arm_not_extended",
+      "title": "Arm not fully straightened at release",
+      "severity": "High",
+      "why": "The shooting arm stops bent, so the shot lacks reach and power.",
+      "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds.",
+      "short": "Push up and through so the arm finishes straight.",
+      "count": 6,
+      "frames": [
+        {
+          "frame": 295,
+          "seconds": 4.9,
+          "image": "frames/wrong_295.jpg"
+        },
+        {
+          "frame": 296,
+          "seconds": 4.9,
+          "image": "frames/wrong_296.jpg"
+        },
+        {
+          "frame": 297,
+          "seconds": 5.0,
+          "image": "frames/wrong_297.jpg"
+        }
+      ]
+    },
+    {
+      "id": "no_wrist_flick",
+      "title": "Wrist does not flick at release",
+      "severity": "Medium",
+      "why": "The wrist stays stiff, so the ball loses backspin and accuracy.",
+      "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall.",
+      "short": "Snap the wrist down after release, like reaching into a cookie jar.",
+      "count": 2,
+      "frames": [
+        {
+          "frame": 295,
+          "seconds": 4.9,
+          "image": "frames/wrong_295.jpg"
+        },
+        {
+          "frame": 299,
+          "seconds": 5.0,
+          "image": "frames/wrong_299.jpg"
+        }
+      ]
+    },
+    {
+      "id": "leaning",
+      "title": "Upper body leans too far",
+      "severity": "Medium",
+      "why": "A big lean moves the shot off balance and changes the direction.",
+      "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line.",
+      "short": "Keep the chest tall over the hips.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "not_bending_knees",
+      "title": "Not bending knees for the shot",
+      "severity": "Medium",
+      "why": "The legs do little work, so the shot relies on the arm alone.",
+      "fix": "Bend the knees into a small dip before the shot and drive up. Drill: dip-and-shoot.",
+      "short": "Bend the knees into a small dip, then drive up through the shot.",
+      "count": 0,
+      "frames": []
+    }
+  ],
+  "wrong_frames": [
+    {
+      "frame": 295,
+      "seconds": 4.9,
+      "image": "frames/wrong_295.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "85% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "53 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        },
+        {
+          "id": "no_wrist_flick",
+          "title": "Wrist does not flick at release",
+          "measured": "145 deg",
+          "target": "150 deg or more",
+          "correction": "Snap the wrist down after release, like reaching into a cookie jar.",
+          "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall."
+        }
+      ]
+    },
+    {
+      "frame": 296,
+      "seconds": 4.9,
+      "image": "frames/wrong_296.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "71% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "76 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 297,
+      "seconds": 5.0,
+      "image": "frames/wrong_297.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "59% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "99 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 298,
+      "seconds": 5.0,
+      "image": "frames/wrong_298.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "54% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "117 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 299,
+      "seconds": 5.0,
+      "image": "frames/wrong_299.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "47% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "134 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        },
+        {
+          "id": "no_wrist_flick",
+          "title": "Wrist does not flick at release",
+          "measured": "150 deg",
+          "target": "150 deg or more",
+          "correction": "Snap the wrist down after release, like reaching into a cookie jar.",
+          "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall."
+        }
+      ]
+    },
+    {
+      "frame": 300,
+      "seconds": 5.0,
+      "image": "frames/wrong_300.jpg",
+      "problems": [
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "148 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 307,
+      "seconds": 5.1,
+      "image": "frames/wrong_307.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "46% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        }
+      ]
+    },
+    {
+      "frame": 309,
+      "seconds": 5.2,
+      "image": "frames/wrong_309.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "49% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        }
+      ]
+    },
+    {
+      "frame": 310,
+      "seconds": 5.2,
+      "image": "frames/wrong_310.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "51% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        }
+      ]
+    },
+    {
+      "frame": 311,
+      "seconds": 5.2,
+      "image": "frames/wrong_311.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "52% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        }
+      ]
+    }
+  ],
+  "correct_frames": [
+    {
+      "frame": 0,
+      "seconds": 0.0,
+      "image": "frames/correct_0.jpg"
+    },
+    {
+      "frame": 38,
+      "seconds": 0.6,
+      "image": "frames/correct_38.jpg"
+    },
+    {
+      "frame": 74,
+      "seconds": 1.2,
+      "image": "frames/correct_74.jpg"
+    },
+    {
+      "frame": 110,
+      "seconds": 1.8,
+      "image": "frames/correct_110.jpg"
+    },
+    {
+      "frame": 146,
+      "seconds": 2.4,
+      "image": "frames/correct_146.jpg"
+    },
+    {
+      "frame": 182,
+      "seconds": 3.0,
+      "image": "frames/correct_182.jpg"
+    },
+    {
+      "frame": 218,
+      "seconds": 3.6,
+      "image": "frames/correct_218.jpg"
+    },
+    {
+      "frame": 254,
+      "seconds": 4.2,
+      "image": "frames/correct_254.jpg"
+    },
+    {
+      "frame": 291,
+      "seconds": 4.9,
+      "image": "frames/correct_291.jpg"
+    },
+    {
+      "frame": 337,
+      "seconds": 5.6,
+      "image": "frames/correct_337.jpg"
+    },
+    {
+      "frame": 373,
+      "seconds": 6.2,
+      "image": "frames/correct_373.jpg"
+    },
+    {
+      "frame": 409,
+      "seconds": 6.8,
+      "image": "frames/correct_409.jpg"
+    }
+  ],
+  "conclusion": {
+    "rating": "Good form",
+    "text": "98% of the clear frames (397 of 407) show no fault. Rating: Good form.",
+    "problems": [
+      {
+        "title": "Elbow sticks out to the side",
+        "frames": 9,
+        "short": "Bring the elbow under the ball, pointing at the basket."
+      },
+      {
+        "title": "Arm not fully straightened at release",
+        "frames": 6,
+        "short": "Push up and through so the arm finishes straight."
+      },
+      {
+        "title": "Wrist does not flick at release",
+        "frames": 2,
+        "short": "Snap the wrist down after release, like reaching into a cookie jar."
+      }
+    ],
+    "exercises": [
+      {
+        "for": "Elbow sticks out to the side",
+        "drill": "Wall shooting: stand 1 m from a wall, elbow touching it, 20 shots"
+      },
+      {
+        "for": "Elbow sticks out to the side",
+        "drill": "Close-range form shots: 3 x 10 from 2 m, elbow in line with the eye"
+      },
+      {
+        "for": "Arm not fully straightened at release",
+        "drill": "Follow-through hold: 3 x 10 shots, hold the finish for 2 seconds each"
+      },
+      {
+        "for": "Arm not fully straightened at release",
+        "drill": "Overhead reach stretch: 2 x 30 s each arm, to build shoulder and triceps reach"
+      },
+      {
+        "for": "Wrist does not flick at release",
+        "drill": "Wrist-only flicks against a wall: 3 x 15"
+      },
+      {
+        "for": "Wrist does not flick at release",
+        "drill": "Forearm stretch and wrist curls with a light dumbbell: 2 x 12"
+      },
+      {
+        "for": "Overall",
+        "drill": "Warm up 5 minutes, then 3 sessions a week of 50 shots from a short distance focusing on the first problem above, with video review after each session."
+      }
+    ]
+  },
+  "disclaimer": "Simple coaching guidelines, not medical or scientific standards. Check with a coach."
+}

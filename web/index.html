@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sport Tracker</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --mute:#9aa3b2;
+          --accent:#ffd60a; --red:#ff5a5a; --green:#4ade80; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; }
+  header span { color:var(--mute); font-size:13px; }
+  main { max-width:1200px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--mute); }
+  input, select, button { font:inherit; color:var(--text); background:#0c0e12; border:1px solid var(--line);
+          border-radius:8px; padding:8px 10px; }
+  input[type=file] { padding:6px; }
+  button { background:var(--accent); color:#111; border:0; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  pre { background:#0c0e12; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:240px;
+        overflow:auto; font:12px/1.45 Consolas, monospace; margin:0; white-space:pre-wrap; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:12px 0; }
+  .stat { background:#0c0e12; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .stat b { display:block; font-size:18px; }
+  .stat small { color:var(--mute); }
+  video { width:100%; max-width:420px; border-radius:10px; background:#000; display:block; margin:8px 0; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  @media (max-width:800px) { .cols { grid-template-columns:1fr; } }
+  .col h3 { font-size:15px; margin:0 0 10px; }
+  .col.wrong h3 { color:var(--red); }
+  .col.right h3 { color:var(--green); }
+  .shot { background:#0c0e12; border:1px solid var(--line); border-radius:10px; padding:8px; margin-bottom:12px; }
+  .shot img { width:100%; border-radius:6px; display:block; }
+  .shot ul { margin:8px 0 0; padding-left:18px; font-size:13px; }
+  .shot li { margin-bottom:6px; }
+  .shot .meas { color:var(--mute); }
+  .shot .fix { color:var(--text); }
+  .concl { border-left:4px solid var(--accent); }
+  .concl h2 span { font-weight:400; color:var(--mute); }
+  .exer li { margin-bottom:6px; }
+  .exer b { color:var(--accent); }
+  .err { color:var(--red); }
+  .hint { color:var(--mute); font-size:13px; }
+  .empty { color:var(--mute); font-size:13px; font-style:italic; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sport Tracker</h1><span>pose analysis · RTMW whole-body</span>
+</header>
+<main>
+
+  <section class="card">
+    <h2>Compute server</h2>
+    <div class="row">
+      <label style="flex:2 1 320px">API address
+        <input id="apiBase" placeholder="http://127.0.0.1:8765" style="width:100%">
+      </label>
+      <label style="flex:1 1 200px">Access token
+        <input id="token" type="password" placeholder="leave empty if the server has no token" style="width:100%">
+      </label>
+      <button id="check" type="button">Check connection</button>
+    </div>
+    <p id="conn" class="hint">Not checked yet.</p>
+  </section>
+
+  <section class="card">
+    <h2>Upload a video</h2>
+    <div class="row">
+      <label>Sport <select id="sport"></select></label>
+      <label>Person to follow
+        <input id="person" type="number" min="0" max="10" value="0" style="width:110px">
+      </label>
+      <label>Video <input id="file" type="file" accept="video/mp4,video/webm,video/ogg"></label>
+      <button id="run" type="button" disabled>Upload and analyse</button>
+    </div>
+    <p class="hint">Every frame is processed. 0 = automatic (the largest, most central person on first sight). Form review is available for Basketball.</p>
+    <p id="status" class="hint"></p>
+    <pre id="log" hidden></pre>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2 id="resTitle">Results</h2>
+    <div class="stats" id="stats"></div>
+    <div id="videoBox"></div>
+    <p><a id="csvLink" href="#" download="metrics.csv" hidden>Download metrics.csv</a></p>
+    <div id="review"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const cfg = window.APP_CONFIG || {};
+let sports = {};
+let poll = null;
+
+function settings() {
+  return {
+    base: (localStorage.getItem("apiBase") || cfg.apiBase || "http://127.0.0.1:8765").replace(/\/+$/, ""),
+    token: sessionStorage.getItem("apiToken") || "",
+  };
+}
+function headers(extra = {}) {
+  const s = settings();
+  return s.token ? { ...extra, Authorization: "Bearer " + s.token } : extra;
+}
+async function api(path, opts = {}) {
+  const s = settings();
+  const r = await fetch(s.base + path, { ...opts, headers: headers(opts.headers || {}) });
+  if (!r.ok) throw new Error(`${r.status} ${(await r.json().catch(() => ({}))).error || r.statusText}`);
+  return r;
+}
+async function fetchBlobUrl(path) {
+  const r = await api(path);
+  return URL.createObjectURL(await r.blob());
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function setConn(ok, msg) {
+  $("conn").textContent = msg;
+  $("conn").className = ok ? "hint" : "hint err";
+  $("run").disabled = !ok || !$("file").files.length;
+}
+
+async function checkConnection() {
+  sessionStorage.setItem("apiToken", $("token").value);
+  localStorage.setItem("apiBase", $("apiBase").value.trim().replace(/\/+$/, "") || settings().base);
+  try {
+    const h = await (await fetch(settings().base + "/api/health")).json();
+    sports = await (await api("/api/sports")).json();
+    $("sport").innerHTML = Object.entries(sports).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("");
+    setConn(true, `Connected${h.auth ? " (token required)" : ""}. ${Object.keys(sports).length} sports available.`);
+  } catch (e) {
+    setConn(false, "Cannot reach the compute server: " + e.message + ". Is server.py running and the port open?");
+  }
+  $("run").disabled = !$("file").files.length || !Object.keys(sports).length;
+}
+
+function renderStats(s) {
+  const cards = [
+    ["Frames processed", s.frames_total],
+    ["Followed in", `${s.frames_locked} frames`],
+    ["Target lost", `${s.frames_lost} frames`],
+  ];
+  for (const [k, v] of Object.entries(s.metrics || {})) {
+    cards.push([k.replace("_", " "), `${v.mean.toFixed(0)}°`]);
+  }
+  $("stats").innerHTML = cards.map(([a, b]) => `<div class="stat"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("");
+}
+
+function shotCard(job, frame, bodyHtml, cls) {
+  return `<div class="shot"><img data-img="${esc(frame.image)}" alt="frame ${frame.frame}">
+    <div class="hint">Frame ${frame.frame} · about ${frame.seconds} s</div>${bodyHtml}</div>`;
+}
+
+function renderReview(job) {
+  const r = job.review;
+  const box = $("review");
+  if (!r) { box.innerHTML = ""; return; }
+  const c = r.conclusion;
+  const wrongHtml = r.wrong_frames.length
+    ? r.wrong_frames.map((f) => shotCard(job, f, `<ul>${f.problems.map((p) =>
+        `<li><b>${esc(p.title)}</b><br><span class="meas">Measured ${esc(p.measured)} · target ${esc(p.target)}</span><br>
+         <span class="fix">Correction: ${esc(p.correction)}</span></li>`).join("")}</ul>`)).join("")
+    : `<p class="empty">No wrong-posture frames were found.</p>`;
+  const rightHtml = r.correct_frames.length
+    ? r.correct_frames.map((f) => shotCard(job, f, `<ul><li>No fault flagged for the checks that apply at this moment.</li></ul>`)).join("")
+    : `<p class="empty">No correct-posture frames were found.</p>`;
+  const probs = c.problems.length
+    ? `<ul>${c.problems.map((p) => `<li><b>${esc(p.title)}</b> in ${p.frames} frame${p.frames === 1 ? "" : "s"}: ${esc(p.short)}</li>`).join("")}</ul>`
+    : `<p>No fault was found in the rules checked.</p>`;
+  const exer = c.exercises.length
+    ? `<ol class="exer">${c.exercises.map((e) => `<li><b>${esc(e.for)}:</b> ${esc(e.drill)}</li>`).join("")}</ol>`
+    : "";
+  box.innerHTML = `
+    <div class="card concl" style="margin-bottom:18px">
+      <h2>Conclusion <span>· ${esc(c.rating)}</span></h2>
+      <p>${esc(c.text)}</p>
+      <p><b>Main issues to work on</b></p>${probs}
+      ${exer ? `<p><b>Suggested exercises</b></p>${exer}` : ""}
+      <p class="hint">${esc(r.disclaimer)}</p>
+    </div>
+    <div class="cols">
+      <div class="col wrong"><h3>Wrong posture (${r.wrong_frames.length} shown)</h3>${wrongHtml}</div>
+      <div class="col right"><h3>Correct posture (${r.correct_frames.length} shown)</h3>${rightHtml}</div>
+    </div>`;
+  // images need the token, so load them as blobs
+  box.querySelectorAll("img[data-img]").forEach((img) => {
+    fetchBlobUrl(`/api/jobs/${job.id}/${img.dataset.img}`).then((u) => (img.src = u)).catch(() => {});
+  });
+}
+
+async function loadJob(job) {
+  $("results").hidden = false;
+  $("resTitle").textContent = `Results: ${sports[job.sport]?.label || job.sport}`;
+  renderStats(job.summary);
+  const box = $("videoBox");
+  box.innerHTML = "";
+  const v = document.createElement("video");
+  v.controls = true;
+  v.src = await fetchBlobUrl(`/api/jobs/${job.id}/annotated.mp4`);
+  box.appendChild(v);
+  $("csvLink").href = await fetchBlobUrl(`/api/jobs/${job.id}/metrics.csv`);
+  $("csvLink").hidden = false;
+  renderReview(job);
+}
+
+async function pollJob(id) {
+  clearInterval(poll);
+  const tick = async () => {
+    try {
+      const j = await (await api(`/api/jobs/${id}`)).json();
+      j.id = id;
+      $("log").hidden = false;
+      $("log").textContent = (j.log || []).join("\n");
+      $("log").scrollTop = $("log").scrollHeight;
+      if (j.status === "done") {
+        clearInterval(poll);
+        $("status").textContent = "Done.";
+        $("run").disabled = false;
+        await loadJob(j);
+      } else if (j.status === "failed") {
+        clearInterval(poll);
+        $("status").className = "err";
+        $("status").textContent = "Failed. See the log.";
+        $("run").disabled = false;
+      } else {
+        const last = (j.log || []).slice(-1)[0] || "";
+        $("status").textContent = (j.status === "queued" ? "Queued, waiting for the GPU… " : "Analysing… ") + last;
+      }
+    } catch (e) {
+      clearInterval(poll);
+      $("status").className = "err";
+      $("status").textContent = "Lost contact with the server: " + e.message;
+      $("run").disabled = false;
+    }
+  };
+  tick();
+  poll = setInterval(tick, 1200);
+}
+
+$("check").onclick = checkConnection;
+$("apiBase").value = settings().base;
+$("token").value = sessionStorage.getItem("apiToken") || "";
+$("file").onchange = () => { $("run").disabled = !$("file").files.length || !Object.keys(sports).length; };
+$("run").onclick = async () => {
+  const f = $("file").files[0];
+  if (!f) return;
+  $("run").disabled = true;
+  $("status").className = "hint";
+  $("status").textContent = "Uploading…";
+  $("results").hidden = true;
+  const person = Math.max(0, +$("person").value || 0) || "auto";
+  const qs = new URLSearchParams({ sport: $("sport").value, person: String(person), name: f.name });
+  try {
+    const r = await api(`/api/analyze?${qs}`, { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
+    const { job_id } = await r.json();
+    pollJob(job_id);
+  } catch (e) {
+    $("status").className = "err";
+    $("status").textContent = "Upload failed: " + e.message;
+    $("run").disabled = false;
+  }
+};
+checkConnection();
+</script>
+</body>
+</html>

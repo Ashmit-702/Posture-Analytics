@@ -1,0 +1,371 @@
+{
+  "clip": "perfect_shooting.mp4",
+  "shooting_arm": "right",
+  "total_frames": 306,
+  "usable_frames": 200,
+  "flagged_frames": 14,
+  "release": {
+    "frame": 56,
+    "seconds": 1.9,
+    "elbow_angle": 171,
+    "wrist_flex": 172,
+    "trunk_lean": 1
+  },
+  "issues": [
+    {
+      "id": "elbow_out",
+      "title": "Elbow sticks out to the side",
+      "severity": "High",
+      "why": "The elbow is far from the body line, so the ball drifts sideways.",
+      "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it.",
+      "short": "Bring the elbow under the ball, pointing at the basket.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "arm_not_extended",
+      "title": "Arm not fully straightened at release",
+      "severity": "High",
+      "why": "The shooting arm stops bent, so the shot lacks reach and power.",
+      "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds.",
+      "short": "Push up and through so the arm finishes straight.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "no_wrist_flick",
+      "title": "Wrist does not flick at release",
+      "severity": "Medium",
+      "why": "The wrist stays stiff, so the ball loses backspin and accuracy.",
+      "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall.",
+      "short": "Snap the wrist down after release, like reaching into a cookie jar.",
+      "count": 1,
+      "frames": [
+        {
+          "frame": 48,
+          "seconds": 1.6,
+          "image": "frames/wrong_48.jpg"
+        }
+      ]
+    },
+    {
+      "id": "leaning",
+      "title": "Upper body leans too far",
+      "severity": "Medium",
+      "why": "A big lean moves the shot off balance and changes the direction.",
+      "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line.",
+      "short": "Keep the chest tall over the hips.",
+      "count": 13,
+      "frames": [
+        {
+          "frame": 267,
+          "seconds": 8.9,
+          "image": "frames/wrong_267.jpg"
+        },
+        {
+          "frame": 268,
+          "seconds": 8.9,
+          "image": "frames/wrong_268.jpg"
+        },
+        {
+          "frame": 273,
+          "seconds": 9.1,
+          "image": "frames/wrong_273.jpg"
+        }
+      ]
+    },
+    {
+      "id": "not_bending_knees",
+      "title": "Not bending knees for the shot",
+      "severity": "Medium",
+      "why": "The legs do little work, so the shot relies on the arm alone.",
+      "fix": "Bend the knees into a small dip before the shot and drive up. Drill: dip-and-shoot.",
+      "short": "Bend the knees into a small dip, then drive up through the shot.",
+      "count": 0,
+      "frames": []
+    }
+  ],
+  "wrong_frames": [
+    {
+      "frame": 48,
+      "seconds": 1.6,
+      "image": "frames/wrong_48.jpg",
+      "problems": [
+        {
+          "id": "no_wrist_flick",
+          "title": "Wrist does not flick at release",
+          "measured": "138 deg",
+          "target": "150 deg or more",
+          "correction": "Snap the wrist down after release, like reaching into a cookie jar.",
+          "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall."
+        }
+      ]
+    },
+    {
+      "frame": 267,
+      "seconds": 8.9,
+      "image": "frames/wrong_267.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "20 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 268,
+      "seconds": 8.9,
+      "image": "frames/wrong_268.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "20 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 273,
+      "seconds": 9.1,
+      "image": "frames/wrong_273.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "26 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 274,
+      "seconds": 9.1,
+      "image": "frames/wrong_274.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "29 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 275,
+      "seconds": 9.2,
+      "image": "frames/wrong_275.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "28 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 276,
+      "seconds": 9.2,
+      "image": "frames/wrong_276.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "29 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 277,
+      "seconds": 9.2,
+      "image": "frames/wrong_277.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "29 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 278,
+      "seconds": 9.3,
+      "image": "frames/wrong_278.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "27 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 280,
+      "seconds": 9.3,
+      "image": "frames/wrong_280.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "25 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 281,
+      "seconds": 9.4,
+      "image": "frames/wrong_281.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "22 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 282,
+      "seconds": 9.4,
+      "image": "frames/wrong_282.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "22 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    }
+  ],
+  "correct_frames": [
+    {
+      "frame": 25,
+      "seconds": 0.8,
+      "image": "frames/correct_25.jpg"
+    },
+    {
+      "frame": 60,
+      "seconds": 2.0,
+      "image": "frames/correct_60.jpg"
+    },
+    {
+      "frame": 77,
+      "seconds": 2.6,
+      "image": "frames/correct_77.jpg"
+    },
+    {
+      "frame": 93,
+      "seconds": 3.1,
+      "image": "frames/correct_93.jpg"
+    },
+    {
+      "frame": 110,
+      "seconds": 3.7,
+      "image": "frames/correct_110.jpg"
+    },
+    {
+      "frame": 127,
+      "seconds": 4.2,
+      "image": "frames/correct_127.jpg"
+    },
+    {
+      "frame": 205,
+      "seconds": 6.8,
+      "image": "frames/correct_205.jpg"
+    },
+    {
+      "frame": 222,
+      "seconds": 7.4,
+      "image": "frames/correct_222.jpg"
+    },
+    {
+      "frame": 239,
+      "seconds": 8.0,
+      "image": "frames/correct_239.jpg"
+    },
+    {
+      "frame": 255,
+      "seconds": 8.5,
+      "image": "frames/correct_255.jpg"
+    },
+    {
+      "frame": 288,
+      "seconds": 9.6,
+      "image": "frames/correct_288.jpg"
+    },
+    {
+      "frame": 305,
+      "seconds": 10.2,
+      "image": "frames/correct_305.jpg"
+    }
+  ],
+  "conclusion": {
+    "rating": "Good form",
+    "text": "93% of the clear frames (186 of 200) show no fault. Rating: Good form.",
+    "problems": [
+      {
+        "title": "Upper body leans too far",
+        "frames": 13,
+        "short": "Keep the chest tall over the hips."
+      },
+      {
+        "title": "Wrist does not flick at release",
+        "frames": 1,
+        "short": "Snap the wrist down after release, like reaching into a cookie jar."
+      }
+    ],
+    "exercises": [
+      {
+        "for": "Upper body leans too far",
+        "drill": "Plank: 3 x 30 s"
+      },
+      {
+        "for": "Upper body leans too far",
+        "drill": "Dead bug: 3 x 8 each side, keeps the trunk still while the arms move"
+      },
+      {
+        "for": "Wrist does not flick at release",
+        "drill": "Wrist-only flicks against a wall: 3 x 15"
+      },
+      {
+        "for": "Wrist does not flick at release",
+        "drill": "Forearm stretch and wrist curls with a light dumbbell: 2 x 12"
+      },
+      {
+        "for": "Overall",
+        "drill": "Warm up 5 minutes, then 3 sessions a week of 50 shots from a short distance focusing on the first problem above, with video review after each session."
+      }
+    ]
+  },
+  "disclaimer": "Simple coaching guidelines, not medical or scientific standards. Check with a coach."
+}

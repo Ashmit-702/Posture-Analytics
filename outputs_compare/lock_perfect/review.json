@@ -1,0 +1,84 @@
+{
+  "clip": "perfect_shooting.mp4",
+  "shooting_arm": "right",
+  "total_frames": 306,
+  "usable_frames": 200,
+  "flagged_frames": 14,
+  "release": {
+    "frame": 56,
+    "seconds": 1.9,
+    "elbow_angle": 171,
+    "wrist_flex": 172,
+    "trunk_lean": 1
+  },
+  "issues": [
+    {
+      "id": "elbow_out",
+      "title": "Elbow sticks out to the side",
+      "severity": "High",
+      "why": "The elbow is far from the body line, so the ball drifts sideways.",
+      "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "arm_not_extended",
+      "title": "Arm not fully straightened at release",
+      "severity": "High",
+      "why": "The shooting arm stops bent, so the shot lacks reach and power.",
+      "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "no_wrist_flick",
+      "title": "Wrist does not flick at release",
+      "severity": "Medium",
+      "why": "The wrist stays stiff, so the ball loses backspin and accuracy.",
+      "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall.",
+      "count": 1,
+      "frames": [
+        {
+          "frame": 48,
+          "seconds": 1.6,
+          "image": "frames/no_wrist_flick_48.jpg"
+        }
+      ]
+    },
+    {
+      "id": "leaning",
+      "title": "Upper body leans too far",
+      "severity": "Medium",
+      "why": "A big lean moves the shot off balance and changes the direction.",
+      "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line.",
+      "count": 13,
+      "frames": [
+        {
+          "frame": 267,
+          "seconds": 8.9,
+          "image": "frames/leaning_267.jpg"
+        },
+        {
+          "frame": 268,
+          "seconds": 8.9,
+          "image": "frames/leaning_268.jpg"
+        },
+        {
+          "frame": 269,
+          "seconds": 9.0,
+          "image": "frames/leaning_269.jpg"
+        }
+      ]
+    },
+    {
+      "id": "not_bending_knees",
+      "title": "Not bending knees for the shot",
+      "severity": "Medium",
+      "why": "The legs do little work, so the shot relies on the arm alone.",
+      "fix": "Bend the knees into a small dip before the shot and drive up. Drill: dip-and-shoot.",
+      "count": 0,
+      "frames": []
+    }
+  ],
+  "disclaimer": "Simple coaching guidelines, not medical or scientific standards. Check with a coach."
+}

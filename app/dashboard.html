@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach Dashboard</title>
+<style>
+  :root { --bg:#0e1420; --card:#161e2e; --line:#243049; --ink:#e8edf7; --sub:#8c97b0; --acc:#22d3ee; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1200px; margin:0 auto; padding:22px 20px 40px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:16px; }
+  .head h1 { margin:0; font-size:22px; }
+  .head p { margin:4px 0 0; color:var(--sub); font-size:13px; }
+  .tag { background:#3b2f0b; color:var(--warn); border:1px solid #5c4a14; border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .kpi .k { color:var(--sub); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  .kpi .v { font-size:28px; font-weight:700; margin:6px 0 4px; }
+  .kpi .d { font-size:12px; }
+  .up { color:var(--ok); } .down { color:var(--bad); } .flat { color:var(--sub); }
+  .row2 { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; margin-top:14px; }
+  h2 { font-size:13px; margin:0 0 12px; color:var(--sub); text-transform:uppercase; letter-spacing:.06em; font-weight:600; }
+  svg text { fill:var(--sub); font-size:11px; }
+  .bars .b { margin-bottom:12px; }
+  .bars .lbl { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+  .bars .track { height:9px; background:#0c1322; border-radius:5px; overflow:hidden; }
+  .bars .fill { height:100%; border-radius:5px; }
+  .insight { border-left:3px solid var(--acc); background:#0f1828; padding:10px 12px; border-radius:8px; margin-bottom:10px; font-size:13px; line-height:1.45; }
+  .insight b { display:block; margin-bottom:3px; }
+  .risk { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .risk:last-child { border-bottom:0; }
+  .pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; }
+  .low { background:#0d3328; color:var(--ok); } .mid { background:#3b2f0b; color:var(--warn); } .high { background:#3d1717; color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--sub); font-weight:600; font-size:12px; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr 1fr; } .row2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1 id="title">Coach Dashboard</h1>
+      <p id="subtitle"></p>
+    </div>
+    <span class="tag">DEMO DATA &middot; not from real footage yet</span>
+  </div>
+
+  <div class="grid" id="kpis"></div>
+
+  <div class="row2">
+    <div class="card">
+      <h2 id="trendTitle">Trend</h2>
+      <svg id="trend" viewBox="0 0 700 260" width="100%" height="260"></svg>
+    </div>
+    <div class="card">
+      <h2>Focus areas</h2>
+      <div class="bars" id="focus"></div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <h2>Actionable insights</h2>
+      <div id="insights"></div>
+    </div>
+    <div class="card">
+      <h2>Injury-prevention watch</h2>
+      <div id="risks"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Session log</h2>
+    <table>
+      <thead><tr><th>Athlete</th><th>Drill</th><th>Key metric</th><th>Value</th><th>Status</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  "kho-kho": {
+    title: "Kho-Kho · Performance Dashboard",
+    subtitle: "Tribal Model Sports School · Chasing, diving, pole-turns and defensive agility",
+    kpis: [
+      { k: "Chase speed", v: "5.8 m/s", d: "+0.3 vs last block", c: "up" },
+      { k: "Pole-turn time", v: "0.74 s", d: "−0.06 s faster", c: "up" },
+      { k: "Dive reach", v: "1.9 m", d: "no change", c: "flat" },
+      { k: "Reaction time", v: "312 ms", d: "+18 ms slower", c: "down" }
+    ],
+    trendTitle: "Chase speed over 8 practice sessions (m/s)",
+    trend: { labels: ["S1","S2","S3","S4","S5","S6","S7","S8"], values: [5.2,5.3,5.3,5.4,5.5,5.6,5.7,5.8], unit: "m/s", color: "#22d3ee" },
+    focus: [
+      { name: "Chasing speed", score: 78, color: "#22d3ee" },
+      { name: "Diving technique", score: 64, color: "#fbbf24" },
+      { name: "Pole-turning efficiency", score: 71, color: "#34d399" },
+      { name: "Defensive zigzag agility", score: 59, color: "#f87171" }
+    ],
+    insights: [
+      { h: "Diving reach is the weakest link", t: "Divers reach 1.9 m against a 2.2 m target. Drill: low-to-high dive repetitions, 3 sets of 8." },
+      { h: "Slow to react on zigzag exits", t: "Reaction after a direction change averages 312 ms. Add cued-start drills with a visual signal." },
+      { h: "Pole turns improved", t: "Deceleration into the pole shortened by 0.06 s this block. Keep the current approach-line drill." }
+    ],
+    risks: [
+      { n: "Overtraining load (weekly)", l: "mid", t: "Medium" },
+      { n: "Hamstring strain risk (sprint + dive)", l: "high", t: "High" },
+      { n: "Landing mechanics after dives", l: "low", t: "Low" },
+      { n: "Fatigue index (late sessions)", l: "mid", t: "Medium" }
+    ],
+    log: [
+      ["Arjun", "Chase drill", "Chase speed", "5.9 m/s", "On target"],
+      ["Priya", "Diving drill", "Dive reach", "1.7 m", "Below target"],
+      ["Rahul", "Pole turn", "Turn time", "0.71 s", "On target"],
+      ["Meena", "Zigzag run", "Reaction", "348 ms", "Needs work"]
+    ]
+  },
+  "volleyball": {
+    title: "Volleyball · Performance Dashboard",
+    subtitle: "Tribal Model Sports School · Jump height, spike power, serve velocity and setter accuracy",
+    kpis: [
+      { k: "Vertical jump", v: "58 cm", d: "+3 cm this block", c: "up" },
+      { k: "Spike speed", v: "74 km/h", d: "+2 km/h", c: "up" },
+      { k: "Serve velocity", v: "68 km/h", d: "−1 km/h", c: "down" },
+      { k: "Setter accuracy", v: "82%", d: "+4 pts", c: "up" }
+    ],
+    trendTitle: "Vertical jump height over 8 practice sessions (cm)",
+    trend: { labels: ["S1","S2","S3","S4","S5","S6","S7","S8"], values: [52,53,53,55,55,56,57,58], unit: "cm", color: "#34d399" },
+    focus: [
+      { name: "Vertical jump", score: 81, color: "#34d399" },
+      { name: "Spike power", score: 76, color: "#22d3ee" },
+      { name: "Setter decision timing", score: 84, color: "#34d399" },
+      { name: "Block timing", score: 62, color: "#fbbf24" }
+    ],
+    insights: [
+      { h: "Block timing lags the spike", t: "Blockers leave the floor about 90 ms after the hitter's approach. Add read-and-jump drills with a live hitter." },
+      { h: "Serve velocity dropped", t: "Jump-serve speed fell 1 km/h. Check run-up length and contact height before the next match." },
+      { h: "Setter placement is consistent", t: "Hand placement variance is within the target band. Continue the current setter drill set." }
+    ],
+    risks: [
+      { n: "Landing mechanics (knee valgus)", l: "high", t: "High" },
+      { n: "Overtraining load (weekly)", l: "mid", t: "Medium" },
+      { n: "Shoulder load (serves + spikes)", l: "mid", t: "Medium" },
+      { n: "Fatigue index (late sessions)", l: "low", t: "Low" }
+    ],
+    log: [
+      ["Ananya", "Jump test", "Vertical jump", "61 cm", "On target"],
+      ["Kabir", "Spike drill", "Spike speed", "77 km/h", "On target"],
+      ["Sana", "Jump serve", "Serve velocity", "64 km/h", "Needs work"],
+      ["Dev", "Set drill", "Accuracy", "86%", "On target"]
+    ]
+  }
+};
+
+const sport = new URLSearchParams(location.search).get("sport") || "kho-kho";
+const D = DATA[sport];
+const COLORS = { up: "up", down: "down", flat: "flat" };
+const RISK_LABEL = { low: "Low", mid: "Medium", high: "High" };
+
+document.title = D.title;
+document.getElementById("title").textContent = D.title;
+document.getElementById("subtitle").textContent = D.subtitle;
+document.getElementById("trendTitle").textContent = D.trendTitle;
+
+document.getElementById("kpis").innerHTML = D.kpis.map(k =>
+  `<div class="card kpi"><div class="k">${k.k}</div><div class="v">${k.v}</div><div class="d ${COLORS[k.c]}">${k.d}</div></div>`).join("");
+
+document.getElementById("focus").innerHTML = D.focus.map(f =>
+  `<div class="b"><div class="lbl"><span>${f.name}</span><span>${f.score}/100</span></div>
+   <div class="track"><div class="fill" style="width:${f.score}%;background:${f.color}"></div></div></div>`).join("");
+
+document.getElementById("insights").innerHTML = D.insights.map(i =>
+  `<div class="insight"><b>${i.h}</b>${i.t}</div>`).join("");
+
+document.getElementById("risks").innerHTML = D.risks.map(r =>
+  `<div class="risk"><span>${r.n}</span><span class="pill ${r.l}">${RISK_LABEL[r.l]}</span></div>`).join("");
+
+document.getElementById("log").innerHTML = D.log.map(r =>
+  `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join("");
+
+// Simple SVG line chart
+(function () {
+  const svg = document.getElementById("trend");
+  const { labels, values, unit, color } = D.trend;
+  const W = 700, H = 260, pad = { l: 46, r: 16, t: 16, b: 30 };
+  const min = Math.min(...values), max = Math.max(...values);
+  const lo = Math.floor(min - (max - min) * 0.3), hi = Math.ceil(max + (max - min) * 0.3);
+  const x = i => pad.l + i * (W - pad.l - pad.r) / (values.length - 1);
+  const y = v => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
+  let g = "";
+  for (let t = 0; t <= 4; t++) {
+    const v = lo + (hi - lo) * t / 4, yy = y(v);
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" stroke="#243049"/>`;
+    g += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end">${v.toFixed(1)}</text>`;
+  }
+  labels.forEach((l, i) => g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${l}</text>`);
+  const pts = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  g += `<polygon points="${pad.l},${H - pad.b} ${pts} ${x(values.length - 1)},${H - pad.b}" fill="${color}" opacity="0.12"/>`;
+  g += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>`;
+  values.forEach((v, i) => {
+    g += `<circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${color}"/>`;
+    g += `<text x="${x(i)}" y="${y(v) - 10}" text-anchor="middle" style="fill:#e8edf7">${v}</text>`;
+  });
+  svg.innerHTML = g;
+})();
+</script>
+</body>
+</html>
