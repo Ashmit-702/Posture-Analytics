@@ -1,0 +1,442 @@
+{
+  "clip": "Top basketball finishes for SHORT players! \ud83d\udd25.mp4",
+  "shooting_arm": "left",
+  "total_frames": 400,
+  "usable_frames": 311,
+  "flagged_frames": 58,
+  "release": {
+    "frame": 354,
+    "seconds": 11.8,
+    "elbow_angle": 122,
+    "wrist_flex": 166,
+    "trunk_lean": 5
+  },
+  "issues": [
+    {
+      "id": "elbow_out",
+      "title": "Elbow sticks out to the side",
+      "severity": "High",
+      "why": "The elbow is far from the body line, so the ball drifts sideways.",
+      "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it.",
+      "short": "Bring the elbow under the ball, pointing at the basket.",
+      "count": 17,
+      "frames": [
+        {
+          "frame": 346,
+          "seconds": 11.5,
+          "image": "frames/wrong_346.jpg"
+        },
+        {
+          "frame": 352,
+          "seconds": 11.7,
+          "image": "frames/wrong_352.jpg"
+        },
+        {
+          "frame": 357,
+          "seconds": 11.9,
+          "image": "frames/wrong_357.jpg"
+        }
+      ]
+    },
+    {
+      "id": "arm_not_extended",
+      "title": "Arm not fully straightened at release",
+      "severity": "High",
+      "why": "The shooting arm stops bent, so the shot lacks reach and power.",
+      "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds.",
+      "short": "Push up and through so the arm finishes straight.",
+      "count": 17,
+      "frames": [
+        {
+          "frame": 346,
+          "seconds": 11.5,
+          "image": "frames/wrong_346.jpg"
+        },
+        {
+          "frame": 352,
+          "seconds": 11.7,
+          "image": "frames/wrong_352.jpg"
+        },
+        {
+          "frame": 357,
+          "seconds": 11.9,
+          "image": "frames/wrong_357.jpg"
+        }
+      ]
+    },
+    {
+      "id": "no_wrist_flick",
+      "title": "Wrist does not flick at release",
+      "severity": "Medium",
+      "why": "The wrist stays stiff, so the ball loses backspin and accuracy.",
+      "fix": "Snap the wrist down after release, like reaching into a cookie jar. Drill: wrist-only flicks against a wall.",
+      "short": "Snap the wrist down after release, like reaching into a cookie jar.",
+      "count": 0,
+      "frames": []
+    },
+    {
+      "id": "leaning",
+      "title": "Upper body leans too far",
+      "severity": "Medium",
+      "why": "A big lean moves the shot off balance and changes the direction.",
+      "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line.",
+      "short": "Keep the chest tall over the hips.",
+      "count": 41,
+      "frames": [
+        {
+          "frame": 113,
+          "seconds": 3.8,
+          "image": "frames/wrong_113.jpg"
+        },
+        {
+          "frame": 134,
+          "seconds": 4.5,
+          "image": "frames/wrong_134.jpg"
+        },
+        {
+          "frame": 139,
+          "seconds": 4.6,
+          "image": "frames/wrong_139.jpg"
+        }
+      ]
+    },
+    {
+      "id": "not_bending_knees",
+      "title": "Not bending knees for the shot",
+      "severity": "Medium",
+      "why": "The legs do little work, so the shot relies on the arm alone.",
+      "fix": "Bend the knees into a small dip before the shot and drive up. Drill: dip-and-shoot.",
+      "short": "Bend the knees into a small dip, then drive up through the shot.",
+      "count": 0,
+      "frames": []
+    }
+  ],
+  "wrong_frames": [
+    {
+      "frame": 113,
+      "seconds": 3.8,
+      "image": "frames/wrong_113.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "20 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 134,
+      "seconds": 4.5,
+      "image": "frames/wrong_134.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "36 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 139,
+      "seconds": 4.6,
+      "image": "frames/wrong_139.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "41 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 148,
+      "seconds": 4.9,
+      "image": "frames/wrong_148.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "33 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 307,
+      "seconds": 10.2,
+      "image": "frames/wrong_307.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "28 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 312,
+      "seconds": 10.4,
+      "image": "frames/wrong_312.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "31 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 325,
+      "seconds": 10.8,
+      "image": "frames/wrong_325.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "30 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 330,
+      "seconds": 11.0,
+      "image": "frames/wrong_330.jpg",
+      "problems": [
+        {
+          "id": "leaning",
+          "title": "Upper body leans too far",
+          "measured": "25 deg from upright",
+          "target": "under 20 deg",
+          "correction": "Keep the chest tall over the hips.",
+          "fix": "Stay tall with the chest over the hips. Drill: shoot while standing with feet against a line."
+        }
+      ]
+    },
+    {
+      "frame": 346,
+      "seconds": 11.5,
+      "image": "frames/wrong_346.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "193% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "106 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 352,
+      "seconds": 11.7,
+      "image": "frames/wrong_352.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "330% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "104 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 357,
+      "seconds": 11.9,
+      "image": "frames/wrong_357.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "273% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "136 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    },
+    {
+      "frame": 362,
+      "seconds": 12.1,
+      "image": "frames/wrong_362.jpg",
+      "problems": [
+        {
+          "id": "elbow_out",
+          "title": "Elbow sticks out to the side",
+          "measured": "625% of shoulder width out",
+          "target": "under 45% of shoulder width",
+          "correction": "Bring the elbow under the ball, pointing at the basket.",
+          "fix": "Keep the elbow under the ball, pointing at the basket. Drill: shoot close to the wall, elbow touching it."
+        },
+        {
+          "id": "arm_not_extended",
+          "title": "Arm not fully straightened at release",
+          "measured": "116 deg",
+          "target": "150 deg or more",
+          "correction": "Push up and through so the arm finishes straight.",
+          "fix": "Push up and through, finishing with the arm straight. Drill: hold the follow-through for two seconds."
+        }
+      ]
+    }
+  ],
+  "correct_frames": [
+    {
+      "frame": 0,
+      "seconds": 0.0,
+      "image": "frames/correct_0.jpg"
+    },
+    {
+      "frame": 23,
+      "seconds": 0.8,
+      "image": "frames/correct_23.jpg"
+    },
+    {
+      "frame": 46,
+      "seconds": 1.5,
+      "image": "frames/correct_46.jpg"
+    },
+    {
+      "frame": 69,
+      "seconds": 2.3,
+      "image": "frames/correct_69.jpg"
+    },
+    {
+      "frame": 92,
+      "seconds": 3.1,
+      "image": "frames/correct_92.jpg"
+    },
+    {
+      "frame": 119,
+      "seconds": 4.0,
+      "image": "frames/correct_119.jpg"
+    },
+    {
+      "frame": 158,
+      "seconds": 5.3,
+      "image": "frames/correct_158.jpg"
+    },
+    {
+      "frame": 186,
+      "seconds": 6.2,
+      "image": "frames/correct_186.jpg"
+    },
+    {
+      "frame": 209,
+      "seconds": 7.0,
+      "image": "frames/correct_209.jpg"
+    },
+    {
+      "frame": 336,
+      "seconds": 11.2,
+      "image": "frames/correct_336.jpg"
+    },
+    {
+      "frame": 376,
+      "seconds": 12.5,
+      "image": "frames/correct_376.jpg"
+    },
+    {
+      "frame": 399,
+      "seconds": 13.3,
+      "image": "frames/correct_399.jpg"
+    }
+  ],
+  "conclusion": {
+    "rating": "Good form",
+    "text": "81% of the clear frames (253 of 311) show no fault. Rating: Good form.",
+    "problems": [
+      {
+        "title": "Upper body leans too far",
+        "frames": 41,
+        "short": "Keep the chest tall over the hips."
+      },
+      {
+        "title": "Elbow sticks out to the side",
+        "frames": 17,
+        "short": "Bring the elbow under the ball, pointing at the basket."
+      },
+      {
+        "title": "Arm not fully straightened at release",
+        "frames": 17,
+        "short": "Push up and through so the arm finishes straight."
+      }
+    ],
+    "exercises": [
+      {
+        "for": "Upper body leans too far",
+        "drill": "Plank: 3 x 30 s"
+      },
+      {
+        "for": "Upper body leans too far",
+        "drill": "Dead bug: 3 x 8 each side, keeps the trunk still while the arms move"
+      },
+      {
+        "for": "Elbow sticks out to the side",
+        "drill": "Wall shooting: stand 1 m from a wall, elbow touching it, 20 shots"
+      },
+      {
+        "for": "Elbow sticks out to the side",
+        "drill": "Close-range form shots: 3 x 10 from 2 m, elbow in line with the eye"
+      },
+      {
+        "for": "Arm not fully straightened at release",
+        "drill": "Follow-through hold: 3 x 10 shots, hold the finish for 2 seconds each"
+      },
+      {
+        "for": "Arm not fully straightened at release",
+        "drill": "Overhead reach stretch: 2 x 30 s each arm, to build shoulder and triceps reach"
+      },
+      {
+        "for": "Overall",
+        "drill": "Warm up 5 minutes, then 3 sessions a week of 50 shots from a short distance focusing on the first problem above, with video review after each session."
+      }
+    ]
+  },
+  "disclaimer": "Simple coaching guidelines, not medical or scientific standards. Check with a coach."
+}
