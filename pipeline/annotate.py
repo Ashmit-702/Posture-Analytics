@@ -168,7 +168,11 @@ def render_frame(img, kp, sc, others, idx, fps, m, side):
         hud(img, [f"Frame {idx}  ({idx / fps:.1f} s)", "TARGET LOST - waiting to re-lock"])
         cv2.rectangle(img, (0, img.shape[0] - 40), (img.shape[1], img.shape[0]), (0, 0, 180), -1)
         return img
-    box = [kp[sc >= THR, 0].min(), kp[sc >= THR, 1].min(), kp[sc >= THR, 0].max(), kp[sc >= THR, 1].max()]
+    valid = sc >= THR
+    if not valid.any():
+        hud(img, [f"Frame {idx}  ({idx / fps:.1f} s)", "LOW CONFIDENCE - pose not detected"])
+        return img
+    box = [kp[valid, 0].min(), kp[valid, 1].min(), kp[valid, 0].max(), kp[valid, 1].max()]
     draw_locked(img, kp, sc, box, "LOCKED TARGET")
     if side:
         sho, elb, wri, hip, kne, ank = (5, 7, 9, 11, 13, 15) if side == "L" else (6, 8, 10, 12, 14, 16)
