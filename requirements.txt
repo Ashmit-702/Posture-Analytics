@@ -3,4 +3,5 @@ opencv-python
 rtmlib
 onnxruntime-gpu
 scipy
+imageio-ffmpeg
 pytest
