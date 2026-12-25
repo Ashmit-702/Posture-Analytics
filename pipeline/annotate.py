@@ -80,23 +80,6 @@ def angle_arc(img, v, a, c, color, radius=None, thick=2):
                 color, thick, cv2.LINE_AA)
 
 
-def ghost_point(v, a, c, target_deg):
-    """Point on the ray from v that makes angle a-v-point equal target_deg.
-
-    It sits on the side of the actual ray c, so the ghost shows where the joint
-    would be if it reached the target.
-    """
-    v = np.asarray(v, float)
-    base = math.atan2(a[1] - v[1], a[0] - v[0])
-    cur = math.atan2(c[1] - v[1], c[0] - v[0])
-    cands = [base + math.radians(target_deg), base - math.radians(target_deg)]
-    def dist(x):
-        return abs((x - cur + math.pi) % (2 * math.pi) - math.pi)
-    th = min(cands, key=dist)
-    length = np.linalg.norm(np.asarray(c, float) - v)
-    return v + length * np.array([math.cos(th), math.sin(th)])
-
-
 def banner(img, top, bottom=None, color=C_PANEL):
     """Full-width strips for the gallery frames: a title on top, the correction at the bottom."""
     H, W = img.shape[:2]
@@ -153,9 +136,8 @@ def hud(img, lines, top_left=(12, 12)):
         widths.append(tw)
     pw = max(widths) + 20 if widths else 0
     ph = lh * len(lines) + 12
-    overlay = img.copy()
-    cv2.rectangle(overlay, (x, y), (x + pw, y + ph), C_PANEL, -1)
-    cv2.addWeighted(overlay, 0.6, img, 0.4, 0, img)
+    roi = img[y:y + ph + 1, x:x + pw + 1]
+    roi[:] = cv2.addWeighted(np.full_like(roi, C_PANEL), 0.6, roi, 0.4, 0)
     for i, t in enumerate(lines):
         cv2.putText(img, t, (x + 10, y + 8 + lh * (i + 1) - 8), FONT, s, C_TEXT, 1, cv2.LINE_AA)
 
@@ -193,52 +175,96 @@ def render_frame(img, kp, sc, others, idx, fps, m, side):
     return img
 
 
-def draw_correction(img, kp, sc, side, rule_id, m):
-    """Draw the specific posture problem: actual angle in red, target in green."""
-    if side == "L":
-        sho, elb, wri, hip, kne, ank = 5, 7, 9, 11, 13, 15
-    else:
-        sho, elb, wri, hip, kne, ank = 6, 8, 10, 12, 14, 16
-    skeleton(img, kp, sc, thick=max(2, img.shape[0] // 260))
-    if rule_id == "arm_not_extended":
-        v, a, c = kp[elb], kp[sho], kp[wri]
-        angle_arc(img, v, a, c, C_ACTUAL, thick=3)
-        g = ghost_point(v, a, c, 150)
-        dashed(img, v, g, C_TARGET, 3)
-        label(img, f"Elbow {m['elbow_angle']:.0f} deg (red)", v + [14, -14], fg=C_TEXT)
-        label(img, "aim 150+ deg (green)", g + [10, 10], bg=C_TARGET, fg=(0, 0, 0))
-    elif rule_id == "no_wrist_flick":
-        hand = kp[100 if side == "L" else 121]  # hand middle joint, as in analysis/metrics.py
-        v, a, c = kp[wri], kp[elb], hand
-        angle_arc(img, v, a, c, C_ACTUAL, thick=3)
-        g = ghost_point(v, a, c, 150)
-        dashed(img, v, g, C_TARGET, 3)
-        label(img, f"Wrist {m['wrist_flex']:.0f} deg (red)", v + [14, -14])
-        label(img, "aim 150+ deg (green)", g + [10, 10], bg=C_TARGET, fg=(0, 0, 0))
-    elif rule_id == "elbow_out":
-        s_, e_ = kp[sho], kp[elb]
-        span = np.linalg.norm(kp[5] - kp[6]) + 1e-9
-        foot = np.array([s_[0], e_[1]])
-        cv2.line(img, tuple(int(x) for x in s_), tuple(int(x) for x in foot), C_TARGET, 2, cv2.LINE_AA)
-        dashed(img, s_, (s_[0], s_[1] + span * 1.2), C_TARGET, 2)
-        cv2.arrowedLine(img, tuple(int(x) for x in s_ + [0, span * 0.6]), tuple(int(x) for x in e_ + [0, span * 0.6]),
-                        C_ACTUAL, 3, cv2.LINE_AA, tipLength=0.15)
-        label(img, f"Elbow {m['elbow_flare'] * 100:.0f}% of shoulder width out (aim under 45%)", e_ + [-10, 40], bg=C_ACTUAL)
-    elif rule_id == "leaning":
-        hm = (kp[11] + kp[12]) / 2
-        sm = (kp[5] + kp[6]) / 2
-        up = hm + [0, -np.linalg.norm(sm - hm)]
-        dashed(img, hm, up, C_TARGET, 2)
-        angle_arc(img, hm, up, sm, C_ACTUAL, thick=3)
-        sign = 1 if sm[0] >= hm[0] else -1
-        length = np.linalg.norm(sm - hm)
-        ghost = hm + length * np.array([sign * math.sin(math.radians(20)), -math.cos(math.radians(20))])
-        dashed(img, hm, ghost, C_TARGET, 2)
-        label(img, f"Lean {m['trunk_lean']:.0f} deg (aim under 20)", hm + [16, -6], bg=C_ACTUAL)
-    elif rule_id == "not_bending_knees":
-        v, a, c = kp[kne], kp[hip], kp[ank]
-        angle_arc(img, v, a, c, C_ACTUAL, thick=3)
-        g = ghost_point(v, a, c, 165)
-        dashed(img, v, g, C_TARGET, 3)
-        label(img, f"Knee {m['knee_flex']:.0f} deg (aim under 165)", v + [16, 0], bg=C_ACTUAL)
+PHASE_COLOURS = {
+    "preparation": (160, 160, 160), "loading": (60, 180, 255), "upward motion": (80, 220, 220),
+    "set to release": (80, 200, 80), "follow-through": (230, 160, 60), "landing": (200, 110, 200),
+}
+
+
+def timeline(img, shots, idx, n):
+    """Thin bar at the bottom: every shot with its phases, release marks and a cursor."""
+    H, W = img.shape[:2]
+    h = max(6, H // 90)
+    y = H - h
+    cv2.rectangle(img, (0, y), (W, H), (35, 35, 35), -1)
+    x = lambda f: int(f * W / max(n - 1, 1))
+    for s in shots:
+        for name, a, b in s["phases"]:
+            c = PHASE_COLOURS[name] if s["status"] == "detected" else (110, 110, 110)
+            cv2.rectangle(img, (x(a), y), (max(x(b), x(a) + 1), H), c, -1)
+        rel = s["events"]["release"]
+        if rel["frame"] is not None:
+            cv2.line(img, (x(rel["frame"]), y - h // 2), (x(rel["frame"]), H), C_ACTUAL, 2)
+    cv2.line(img, (x(idx), y - h // 2), (x(idx), H), C_TEXT, 2)
+
+
+def render_shooter(img, view):
+    """One annotated frame of the basketball video.
+
+    view: kp, sc (None when the shooter is not seen), others [(kp, sc)], lines (HUD text),
+    marks [(joint, text)], event (text or None), warn (text or None), shots, idx, n, title.
+    """
+    for k, s in view["others"]:
+        skeleton(img, k, s, color=C_OTHER, thick=1, joints=False)
+    if view["kp"] is not None:
+        kp, sc = view["kp"], view["sc"]
+        ok = sc[:17] >= THR
+        box = [*kp[:17][ok].min(axis=0), *kp[:17][ok].max(axis=0)] if ok.any() else None
+        draw_locked(img, kp, sc, box, view["title"])
+        for joint, text in view["marks"]:
+            label(img, text, kp[joint] + [12, -12])
+    hud(img, view["lines"])
+    H = img.shape[0]
+    if view["event"]:
+        s = _scale(H)       # right below the HUD, which has three lines at most
+        label(img, view["event"], (16, 24 + 3 * int(28 * s * 1.6) + int(48 * s)), bg=C_LOCK, fg=(0, 0, 0))
+    if view["warn"]:
+        label(img, view["warn"], (12, H - max(6, H // 90) - 16), bg=(0, 0, 150))
+    timeline(img, view["shots"], view["idx"], view["n"])
     return img
+
+
+def draw_evidence(img, kp, sc, side, rule_id, text, issue):
+    """Gallery frame: the measured posture, red for an issue, green when no issue was found."""
+    sho, elb, wri, hip, kne, ank = (5, 7, 9, 11, 13, 15) if side == "L" else (6, 8, 10, 12, 14, 16)
+    c = C_ACTUAL if issue else C_TARGET
+    bg = C_ACTUAL if issue else (20, 90, 20)
+    skeleton(img, kp, sc, thick=max(2, img.shape[0] // 260))
+    if rule_id == "arm_extension":
+        angle_arc(img, kp[elb], kp[sho], kp[wri], c, thick=3)
+        label(img, text, kp[elb] + [14, -14], bg=bg)
+    elif rule_id == "knee_bend":
+        if sc[[11, 13, 15]].min() > sc[[12, 14, 16]].min():     # the leg the camera sees best
+            hip, kne, ank = 11, 13, 15
+        else:
+            hip, kne, ank = 12, 14, 16
+        angle_arc(img, kp[kne], kp[hip], kp[ank], c, thick=3)
+        label(img, text, kp[kne] + [16, 0], bg=bg)
+    elif rule_id == "elbow_flare":
+        span = np.linalg.norm(kp[5] - kp[6])
+        dashed(img, kp[sho] - [0, span], kp[sho] + [0, span], C_TARGET, 2)
+        cv2.arrowedLine(img, (int(kp[sho][0]), int(kp[elb][1])), tuple(int(x) for x in kp[elb]), c, 3, cv2.LINE_AA, tipLength=0.2)
+        label(img, text, kp[elb] + [-10, 40], bg=bg)
+    elif rule_id == "trunk_lean":
+        hm, sm = (kp[11] + kp[12]) / 2, (kp[5] + kp[6]) / 2
+        dashed(img, hm, hm - [0, np.linalg.norm(sm - hm)], C_TARGET, 2)
+        cv2.line(img, tuple(int(x) for x in hm), tuple(int(x) for x in sm), c, 4, cv2.LINE_AA)
+        label(img, text, hm + [16, -6], bg=bg)
+    elif rule_id == "follow_through":
+        dashed(img, (kp[wri][0] - 40, kp[0][1]), (kp[wri][0] + 40, kp[0][1]), C_TARGET, 2)
+        cv2.circle(img, tuple(int(x) for x in kp[wri]), max(8, img.shape[0] // 70), c, 3, cv2.LINE_AA)
+        label(img, text, kp[wri] + [14, -14], bg=bg)
+    return img
+
+
+def people_sheet(crops):
+    """Numbered crops of the people who can be selected. crops: [(number, image)]."""
+    cells = []
+    for number, img in crops:
+        cell = np.full((300, 170, 3), 30, np.uint8)
+        s = min(170 / img.shape[1], 268 / img.shape[0])
+        img = cv2.resize(img, (max(1, int(img.shape[1] * s)), max(1, int(img.shape[0] * s))))
+        cell[32:32 + img.shape[0], (170 - img.shape[1]) // 2:(170 - img.shape[1]) // 2 + img.shape[1]] = img
+        cv2.putText(cell, f"Person {number}", (8, 22), FONT, 0.6, C_LOCK, 1, cv2.LINE_AA)
+        cells.append(cell)
+    return np.hstack(cells)

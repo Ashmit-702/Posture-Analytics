@@ -16,6 +16,7 @@ Endpoints
   GET  /api/health
   GET  /api/sports
   POST /api/analyze?sport=<key>&person=<auto|N>&name=<file name>   body = raw video bytes
+       basketball only, optional: &arm=<auto|left|right>&profile=<auto|jump_shot|free_throw|layup>
   GET  /api/jobs/<id>                 status, log lines, summary
   GET  /api/jobs/<id>/annotated.mp4
   GET  /api/jobs/<id>/metrics.csv
@@ -35,7 +36,7 @@ from urllib.parse import parse_qs, urlparse
 
 APP = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP))
-from runner import SPORTS, run_pipeline  # noqa: E402
+from runner import ARMS, PROFILES, SPORTS, run_pipeline  # noqa: E402
 
 JOBS_DIR = APP / "jobs"
 JOBS_DIR.mkdir(exist_ok=True)
@@ -53,14 +54,14 @@ def _clean_name(name):
     return re.sub(r"[^A-Za-z0-9._-]", "_", name)[:120]
 
 
-def run_job(job_id, src, job_dir, sport, person):
+def run_job(job_id, src, job_dir, sport, person, arm="auto", profile="auto"):
     job = JOBS[job_id]
     job["log"].append(f"[{time.strftime('%H:%M:%S')}] queued, waiting for the GPU")
     with GPU_LOCK:
         job["status"] = "running"
         try:
             job["summary"], review = run_pipeline(src, job_dir, sport, person,
-                                                  log=lambda m: job["log"].append(m))
+                                                  log=lambda m: job["log"].append(m), arm=arm, profile=profile)
             if review:
                 job["review"] = review
             job["status"] = "done"
@@ -149,6 +150,11 @@ class Handler(BaseHTTPRequestHandler):
         person_raw = q.get("person", ["auto"])[0]
         if person_raw != "auto" and not (person_raw.isdigit() and int(person_raw) >= 1):
             return self._send(400, {"error": "person must be 'auto' or a number from 1"})
+        arm, profile = q.get("arm", ["auto"])[0], q.get("profile", ["auto"])[0]
+        if arm not in ARMS:
+            return self._send(400, {"error": f"arm must be one of: {', '.join(ARMS)}"})
+        if profile not in PROFILES:
+            return self._send(400, {"error": f"profile must be one of: {', '.join(PROFILES)}"})
         name = _clean_name(q.get("name", ["upload.mp4"])[0])
         length = int(self.headers.get("Content-Length", 0))
         if length <= 0:
@@ -170,7 +176,7 @@ class Handler(BaseHTTPRequestHandler):
         with JOBS_LOCK:
             JOBS[job_id] = {"status": "queued", "sport": sport, "person": person_raw, "filename": name,
                             "log": [], "summary": None, "review": None}
-        threading.Thread(target=run_job, args=(job_id, src, job_dir, sport, person_raw), daemon=True).start()
+        threading.Thread(target=run_job, args=(job_id, src, job_dir, sport, person_raw, arm, profile), daemon=True).start()
         self._send(202, {"job_id": job_id})
 
 

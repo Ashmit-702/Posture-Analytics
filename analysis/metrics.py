@@ -46,12 +46,31 @@ def shot_joints(side):
     )
 
 
-def is_valid(k, s, side, w, h, thr=0.5):
-    """True if every joint used by shot_metrics is confident and inside the frame."""
-    j = list(shot_joints(side)) + [L_SHO, R_SHO]
+VALID_CONF = 0.5
+
+# joints behind each frame_metrics value written to metrics.csv
+CSV_JOINTS = {
+    "knee_L": (L_HIP, L_KNE, L_ANK),
+    "knee_R": (R_HIP, R_KNE, R_ANK),
+    "hip_L": (L_SHO, L_HIP, L_KNE),
+    "hip_R": (R_SHO, R_HIP, R_KNE),
+    "trunk_lean": (L_SHO, R_SHO, L_HIP, R_HIP),
+    "wrist_L": (L_ELB, L_WRI, L_HAND_MID),
+    "wrist_R": (R_ELB, R_WRI, R_HAND_MID),
+}
+
+
+def joints_ok(k, s, joints, w, h, thr=VALID_CONF):
+    """True if every listed joint is confident and inside the frame."""
+    j = list(joints)
     pts = k[j]
     inside = (pts[:, 0] >= 0) & (pts[:, 0] < w) & (pts[:, 1] >= 0) & (pts[:, 1] < h)
     return bool(np.all(s[j] >= thr) and np.all(inside))
+
+
+def is_valid(k, s, side, w, h, thr=VALID_CONF):
+    """True if every joint used by shot_metrics is confident and inside the frame."""
+    return joints_ok(k, s, list(shot_joints(side)) + [L_SHO, R_SHO], w, h, thr)
 
 
 def shot_metrics(k, side):
@@ -84,3 +103,10 @@ def frame_metrics(k):
         "wrist_L": wrist_flexion(k, "L"),
         "wrist_R": wrist_flexion(k, "R"),
     }
+
+
+def signed_angle(v1, v2):
+    """Rotation from v1 to v2 in degrees, -180..180, clockwise on screen positive (y is down)."""
+    v1, v2 = np.asarray(v1, float), np.asarray(v2, float)
+    cross = v1[..., 0] * v2[..., 1] - v1[..., 1] * v2[..., 0]
+    return np.degrees(np.arctan2(cross, np.sum(v1 * v2, axis=-1)))

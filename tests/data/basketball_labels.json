@@ -1,0 +1,263 @@
+{
+ "about": "Release = last frame the ball touches the hand, read by eye by the developer assistant, not by a coach. Uncertain by 1-2 frames (3 where the hand is hidden). arm = the player's own right/left; missing when unclear. No genuine left-handed jump shooter is included. phases = [frame, tolerance], read by eye without knowing the engine's result; landing null = no landing before the clip or cut ends, or the feet never leave the floor.",
+ "clips": {
+  "bb_2278": {
+   "shots": [
+    {
+     "release": 83,
+     "type": "jump",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       64,
+       5
+      ],
+      "set_point": [
+       70,
+       6
+      ],
+      "landing": [
+       95,
+       1
+      ]
+     }
+    },
+    {
+     "release": 265,
+     "type": "jump",
+     "arm": "R"
+    }
+   ]
+  },
+  "bb_2284": {
+   "shots": [
+    {
+     "release": 83,
+     "type": "jump",
+     "arm": "R"
+    },
+    {
+     "release": 265,
+     "type": "jump",
+     "arm": "R"
+    }
+   ],
+   "note": "same take as bb_2278, label assumed"
+  },
+  "bb_2282": {
+   "shots": [
+    {
+     "release": 246,
+     "type": "jump",
+     "arm": "R"
+    }
+   ],
+   "note": "hands leave the frame before the release"
+  },
+  "bb_44444": {
+   "shots": [
+    {
+     "release": 17,
+     "type": "jump",
+     "arm": "R"
+    },
+    {
+     "release": 127,
+     "type": "jump",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       118,
+       2
+      ],
+      "set_point": [
+       123,
+       3
+      ],
+      "landing": [
+       131,
+       1
+      ]
+     }
+    },
+    {
+     "release": 224,
+     "type": "jump",
+     "arm": "R"
+    }
+   ]
+  },
+  "bb_44445": {
+   "shots": [
+    {
+     "release": 129,
+     "type": "layup",
+     "arm": "R"
+    }
+   ]
+  },
+  "bb_44446": {
+   "shots": [
+    {
+     "release": 29,
+     "type": "jump",
+     "arm": "R"
+    },
+    {
+     "release": 269,
+     "type": "jump",
+     "arm": "R"
+    }
+   ],
+   "note": "close-up, legs and hips out of the frame"
+  },
+  "bb_44447": {
+   "shots": [
+    {
+     "release": 93,
+     "type": "layup"
+    }
+   ],
+   "note": "dunk"
+  },
+  "bb_44448": {
+   "shots": [
+    {
+     "release": 102,
+     "type": "layup",
+     "arm": "R"
+    }
+   ],
+   "note": "dunk"
+  },
+  "perfect_shooting": {
+   "shots": [
+    {
+     "release": 53,
+     "type": "jump",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       36,
+       6
+      ],
+      "set_point": [
+       44,
+       3
+      ]
+     }
+    },
+    {
+     "release": 216,
+     "type": "jump",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       208,
+       2
+      ],
+      "set_point": [
+       212,
+       1
+      ],
+      "landing": null
+     }
+    },
+    {
+     "release": 294,
+     "type": "jump",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       281,
+       3
+      ],
+      "set_point": [
+       287,
+       2
+      ],
+      "landing": null
+     }
+    }
+   ]
+  },
+  "wc_mcandrew_freethrow": {
+   "shots": [
+    {
+     "release": 47,
+     "type": "set",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       36,
+       2
+      ],
+      "set_point": [
+       41,
+       2
+      ],
+      "landing": null
+     }
+    }
+   ]
+  },
+  "wc_tolo_freethrow": {
+   "shots": [
+    {
+     "release": 52,
+     "type": "set",
+     "arm": "R",
+     "phases": {
+      "dip": [
+       45,
+       3
+      ],
+      "set_point": [
+       46,
+       2
+      ],
+      "landing": null
+     }
+    }
+   ]
+  },
+  "finishes": {
+   "shots": [
+    {
+     "release": 168,
+     "type": "layup"
+    },
+    {
+     "release": 245,
+     "type": "layup"
+    },
+    {
+     "release": 354,
+     "type": "layup"
+    }
+   ],
+   "note": "starts with a dribbling drill; the player goes behind a mannequin around 175 and 228-235"
+  },
+  "layup_anim": {
+   "shots": [
+    {
+     "release": 80,
+     "type": "layup"
+    },
+    {
+     "release": 342,
+     "type": "layup"
+    }
+   ],
+   "note": "animation; it freezes from about frame 305 with the arm up, so the ball leaves (342) long after the arm motion ends (299)"
+  },
+  "kick": {
+   "shots": [],
+   "note": "football clip, nobody shoots"
+  },
+  "wc_tiro_de_salto": {
+   "shots": [],
+   "note": "animated billiards clip without people"
+  }
+ }
+}

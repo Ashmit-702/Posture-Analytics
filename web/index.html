@@ -47,6 +47,13 @@
   .err { color:var(--red); }
   .hint { color:var(--mute); font-size:13px; }
   .empty { color:var(--mute); font-size:13px; font-style:italic; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin:8px 0 14px; }
+  td, th { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:400; }
+  details { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:10px; }
+  summary { cursor:pointer; }
+  a { color:var(--accent); }
+  .wide { overflow-x:auto; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -75,12 +82,15 @@
     <div class="row">
       <label>Sport <select id="sport"></select></label>
       <label>Person to follow
-        <input id="person" type="number" min="0" max="10" value="0" style="width:110px">
+        <input id="person" type="number" min="0" max="30" value="0" style="width:110px">
       </label>
+      <label class="form">Shooting arm <select id="arm"><option>auto</option><option>right</option><option>left</option></select></label>
+      <label class="form">Kind of shot <select id="profile"><option value="auto">auto</option><option value="jump_shot">jump shot</option>
+        <option value="free_throw">free throw</option><option value="layup">layup</option></select></label>
       <label>Video <input id="file" type="file" accept="video/mp4,video/webm,video/ogg"></label>
       <button id="run" type="button" disabled>Upload and analyse</button>
     </div>
-    <p class="hint">Every frame is processed. 0 = automatic (the largest, most central person on first sight). Form review is available for Basketball.</p>
+    <p class="hint">Every frame is processed. Person 0 = automatic. In basketball that is whoever clearly makes the shooting motion; if that is unclear, nobody is judged and you can choose from numbered people. In other sports it is the largest, most central person on first sight.</p>
     <p id="status" class="hint"></p>
     <pre id="log" hidden></pre>
   </section>
@@ -138,6 +148,7 @@ async function checkConnection() {
     const h = await (await fetch(settings().base + "/api/health")).json();
     sports = await (await api("/api/sports")).json();
     $("sport").innerHTML = Object.entries(sports).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join("");
+    showFormOptions();
     setConn(true, `Connected${h.auth ? " (token required)" : ""}. ${Object.keys(sports).length} sports available.`);
   } catch (e) {
     setConn(false, "Cannot reach the compute server: " + e.message + ". Is server.py running and the port open?");
@@ -157,9 +168,48 @@ function renderStats(s) {
   $("stats").innerHTML = cards.map(([a, b]) => `<div class="stat"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("");
 }
 
+const STATES = { issue: "Possible issue", occasional_issue: "Possible issue in some shots", no_issue: "No issue found",
+  insufficient_evidence: "Too close to call", not_assessed: "Not assessed", not_applicable: "Not used for this shot type" };
+const pct = (x) => Math.round(100 * x) + "%";
+
+function shotDetails(s) {
+  const events = Object.entries(s.events).map(([k, e]) => `<tr><td>${esc(k.replace(/_/g, " "))}</td><td>${e.frame === null
+    ? `<span class="meas">not identified: ${esc(e.note)}</span>`
+    : `${e.seconds} s, frame ${e.frame} <span class="meas">(${esc(e.status)}, confidence ${pct(e.confidence)})</span>`}</td></tr>`).join("");
+  const done = s.measurements.filter((m) => m.value !== null), missing = s.measurements.filter((m) => m.value === null);
+  return `<details ${s.number === 1 ? "open" : ""}><summary><b>Shot ${s.number}</b> · ${s.start_seconds}–${s.end_seconds} s · ${esc(s.type.replace(/_/g, " "))}
+      ${s.status === "detected" ? "" : " · uncertain, not judged"}</summary>
+    <p class="hint">Detection confidence ${pct(s.confidence)}. ${esc(s.type_note)}. Camera view: ${esc(s.view || "not determined")}.</p>
+    <div class="wide"><table><tr><th>Moment</th><th>Result</th></tr>${events}</table>
+    ${done.length ? `<table><tr><th>Measurement (in the picture, not 3D)</th><th>Value</th><th>Clear frames</th></tr>${done.map((m) =>
+      `<tr><td>${esc(m.name)}</td><td>${m.value} ${esc(m.unit)}</td><td>${pct(m.coverage)}</td></tr>`).join("")}</table>` : ""}</div>
+    ${missing.length ? `<p class="hint">Not measured</p><ul class="hint">${missing.map((m) => `<li>${esc(m.name)}: ${esc(m.reason)}</li>`).join("")}</ul>` : ""}
+  </details>`;
+}
+
+function renderOverview(job) {
+  const r = job.review, q = r.video_quality, who = r.shooter;
+  const shooter = { identified: pct(who.confidence) + " sure", manual: "chosen by you", only_person: "only person" }[r.status] || "not identified";
+  $("stats").innerHTML = [["Clear shots", r.shots_detected], ["Uncertain shots", r.shots_uncertain], ["Shooter", shooter],
+    ["Shooting arm", r.shooting_arm || "undecided"], ["Checks judged", `${r.coverage.checks_judged} of ${r.coverage.checks_possible}`]]
+    .map(([a, b]) => `<div class="stat"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("");
+  const people = r.people_image && (r.people.length > 1 || !who.person)
+    ? `<details ${who.person ? "" : "open"}><summary>People in the clip</summary><div class="wide"><img data-img="${esc(r.people_image)}" alt="numbered people"></div>
+       <p class="hint">${esc(who.reason)} To analyse somebody else, enter their number under "Person to follow" and run again.</p></details>` : "";
+  const quality = q.findings.length ? `<details ${q.rating === "unsuitable" ? "open" : ""}><summary>Video quality: ${esc(q.rating)}</summary><ul>${q.findings.map((f) =>
+    `<li><b>${esc(f.topic)}:</b> ${esc(f.text)} ${esc(f.advice)}</li>`).join("")}</ul></details>` : "";
+  const checks = r.shots.length ? `<h2>Form checks</h2>${r.issues.map((i) => `<details ${i.count ? "open" : ""}><summary><b>${esc(i.check)}</b> · ${STATES[i.state]}
+      ${i.assessed_shots ? ` · ${i.count} of ${i.assessed_shots} judged shots` : ""}</summary>
+      ${i.reason ? `<p>Reason: ${esc(i.reason)}.</p>` : ""}${i.count ? `<p>${esc(i.title)}. ${esc(i.why)} <b>${esc(i.fix)}</b></p>` : ""}
+      <p class="hint">Experimental limit: ${esc(i.target)}. ${esc(i.basis)} ${i.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(" ")}</p>
+    </details>`).join("")}` : "";
+  const shots = r.shots.length ? `<h2>Shots</h2>${r.shots.map(shotDetails).join("")}` : "";
+  return people + quality + shots + checks;
+}
+
 function shotCard(job, frame, bodyHtml, cls) {
   return `<div class="shot"><img data-img="${esc(frame.image)}" alt="frame ${frame.frame}">
-    <div class="hint">Frame ${frame.frame} · about ${frame.seconds} s</div>${bodyHtml}</div>`;
+    <div class="hint">Shot ${frame.shot} · frame ${frame.frame} · about ${frame.seconds} s</div>${bodyHtml}</div>`;
 }
 
 function renderReview(job) {
@@ -167,17 +217,19 @@ function renderReview(job) {
   const box = $("review");
   if (!r) { box.innerHTML = ""; return; }
   const c = r.conclusion;
+  const notAssessed = !c.checks_made;
   const wrongHtml = r.wrong_frames.length
     ? r.wrong_frames.map((f) => shotCard(job, f, `<ul>${f.problems.map((p) =>
-        `<li><b>${esc(p.title)}</b><br><span class="meas">Measured ${esc(p.measured)} · target ${esc(p.target)}</span><br>
+        `<li><b>${esc(p.title)}</b><br><span class="meas">Measured ${esc(p.measured)} · experimental limit ${esc(p.target)}</span><br>
          <span class="fix">Correction: ${esc(p.correction)}</span></li>`).join("")}</ul>`)).join("")
-    : `<p class="empty">No wrong-posture frames were found.</p>`;
+    : `<p class="empty">${notAssessed ? "Not assessed." : "No issue was found in the checks made."}</p>`;
   const rightHtml = r.correct_frames.length
-    ? r.correct_frames.map((f) => shotCard(job, f, `<ul><li>No fault flagged for the checks that apply at this moment.</li></ul>`)).join("")
-    : `<p class="empty">No correct-posture frames were found.</p>`;
+    ? r.correct_frames.map((f) => shotCard(job, f, `<ul><li>No issue in: ${esc((f.checked || []).join(", "))}</li>
+        ${f.not_assessed?.length ? `<li class="meas">Not assessed: ${esc(f.not_assessed.join(", "))}</li>` : ""}</ul>`)).join("")
+    : `<p class="empty">${notAssessed ? "Not assessed." : "None."}</p>`;
   const probs = c.problems.length
-    ? `<ul>${c.problems.map((p) => `<li><b>${esc(p.title)}</b> in ${p.frames} frame${p.frames === 1 ? "" : "s"}: ${esc(p.short)}</li>`).join("")}</ul>`
-    : `<p>No fault was found in the rules checked.</p>`;
+    ? `<ul>${c.problems.map((p) => `<li><b>${esc(p.title)}</b> in ${p.shots} shot${p.shots === 1 ? "" : "s"}: ${esc(p.short)}</li>`).join("")}</ul>`
+    : `<p>${notAssessed ? "Not assessed." : "No issue was found in the checks made."}</p>`;
   const exer = c.exercises.length
     ? `<ol class="exer">${c.exercises.map((e) => `<li><b>${esc(e.for)}:</b> ${esc(e.drill)}</li>`).join("")}</ol>`
     : "";
@@ -189,9 +241,10 @@ function renderReview(job) {
       ${exer ? `<p><b>Suggested exercises</b></p>${exer}` : ""}
       <p class="hint">${esc(r.disclaimer)}</p>
     </div>
+    ${renderOverview(job)}
     <div class="cols">
-      <div class="col wrong"><h3>Wrong posture (${r.wrong_frames.length} shown)</h3>${wrongHtml}</div>
-      <div class="col right"><h3>Correct posture (${r.correct_frames.length} shown)</h3>${rightHtml}</div>
+      <div class="col wrong"><h3>Possible issues (${r.wrong_frames.length} shown)</h3>${wrongHtml}</div>
+      <div class="col right"><h3>No issue in the check made (${r.correct_frames.length} shown)</h3>${rightHtml}</div>
     </div>`;
   // images need the token, so load them as blobs
   box.querySelectorAll("img[data-img]").forEach((img) => {
@@ -248,6 +301,8 @@ async function pollJob(id) {
   poll = setInterval(tick, 1200);
 }
 
+const showFormOptions = () => document.querySelectorAll(".form").forEach((e) => (e.hidden = !sports[$("sport").value]?.review));
+$("sport").onchange = showFormOptions;
 $("check").onclick = checkConnection;
 $("apiBase").value = settings().base;
 $("token").value = sessionStorage.getItem("apiToken") || "";
@@ -261,6 +316,7 @@ $("run").onclick = async () => {
   $("results").hidden = true;
   const person = Math.max(0, +$("person").value || 0) || "auto";
   const qs = new URLSearchParams({ sport: $("sport").value, person: String(person), name: f.name });
+  if (sports[$("sport").value]?.review) { qs.set("arm", $("arm").value); qs.set("profile", $("profile").value); }
   try {
     const r = await api(`/api/analyze?${qs}`, { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
     const { job_id } = await r.json();

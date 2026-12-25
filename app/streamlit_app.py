@@ -117,10 +117,11 @@ def download_results(job_id, sport, job):
     base = f"/api/jobs/{job_id}"
     review = job["review"]
     images = {}
-    for issue in (review or {}).get("issues", []):
-        for f in issue["frames"]:
-            if f["image"] not in images:
-                images[f["image"]] = api("GET", f"{base}/{f['image']}").content
+    wanted = [f["image"] for f in (review or {}).get("wrong_frames", []) + (review or {}).get("correct_frames", [])]
+    if (review or {}).get("people_image"):
+        wanted.append(review["people_image"])
+    for name in wanted:
+        images[name] = api("GET", f"{base}/{name}").content
     try:
         csv_bytes = api("GET", f"{base}/metrics.csv").content
     except ApiError as e:
@@ -159,10 +160,100 @@ def finish_pending_job():
         st.stop()
 
 
+STATE_TEXT = {"issue": "Possible issue", "occasional_issue": "Possible issue in some shots",
+              "no_issue": "No issue found", "insufficient_evidence": "Too close to call",
+              "not_assessed": "Not assessed", "not_applicable": "Not used for this shot type"}
+
+
+def _event_text(e):
+    if e["frame"] is None:
+        return f"not identified: {e['note']}"
+    return f"{e['seconds']} s, frame {e['frame']} ({e['status']}, confidence {100 * e['confidence']:.0f}%)"
+
+
+def show_shot(shot):
+    kind = shot["type"].replace("_", " ")
+    status = "" if shot["status"] == "detected" else " · UNCERTAIN, not judged"
+    title = f"Shot {shot['number']} · {shot['start_seconds']}–{shot['end_seconds']} s · {kind}{status}"
+    with st.expander(title, expanded=shot["number"] == 1):
+        st.caption(f"Detection confidence {100 * shot['confidence']:.0f}%. {shot['type_note']}. "
+                   f"Camera view: {shot['view'] or 'not determined'}.")
+        st.table([{"Moment": k.replace("_", " "), "Result": _event_text(e)} for k, e in shot["events"].items()])
+        done = [m for m in shot["measurements"] if m["value"] is not None]
+        if done:
+            st.write("**Measurements** (angles in the picture, not 3D joint angles)")
+            st.table([{"Measurement": m["name"], "Value": f"{m['value']} {m['unit']}",
+                       "Clear frames": f"{100 * m['coverage']:.0f}%"} for m in done])
+        missing = [f"- {m['name']}: {m['reason']}" for m in shot["measurements"] if m["value"] is None]
+        if missing:
+            st.write("**Not measured**")
+            st.markdown("\n".join(missing))
+
+
+def show_basketball(job):
+    r, images = job["review"], job["images"]
+    who, c, q = r["shooter"], r["conclusion"], r["video_quality"]
+    if r["status"] in ("identified", "manual", "only_person"):
+        st.info(f"**{c['rating']}.** {c['text']}")
+    else:
+        st.warning(f"**No verdict.** {c['text']}")
+    cols = st.columns(4)
+    cols[0].metric("Clear shots", r["shots_detected"], help=f"{r['shots_uncertain']} more were uncertain")
+    cols[1].metric("Shooter", {"identified": f"{100 * who['confidence']:.0f}% sure", "manual": "chosen by you",
+                               "only_person": "only person"}.get(r["status"], "not identified"), help=who["reason"])
+    cols[2].metric("Shooting arm", r["shooting_arm"] or "undecided", help=r["arm"]["reason"])
+    cols[3].metric("Checks judged", f"{r['coverage']['checks_judged']} of {r['coverage']['checks_possible']}")
+    if r["people_image"] and (len(r["people"]) > 1 or not who["person"]):
+        with st.expander("People in the clip", expanded=not who["person"]):
+            st.image(images[r["people_image"]])
+            st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
+
+    st.subheader("Annotated video")
+    st.caption("Yellow box = the shooter. The bar at the bottom shows the shots and phases; red = estimated release.")
+    st.video(job["video"], format="video/mp4")
+    st.download_button("Download metrics.csv", job["csv_bytes"], file_name="metrics.csv", mime="text/csv")
+
+    if q["findings"]:
+        with st.expander(f"Video quality: {q['rating']}", expanded=q["rating"] == "unsuitable"):
+            for f in q["findings"]:
+                st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
+    if r["shots"]:
+        st.subheader("Shots")
+        for shot in r["shots"]:
+            show_shot(shot)
+        st.subheader("Form checks")
+        for i in r["issues"]:
+            tag = STATE_TEXT[i["state"]]
+            if i["assessed_shots"]:
+                tag += f" · {i['count']} of {i['assessed_shots']} judged shots"
+            with st.expander(f"{i['check'].capitalize()} — {tag}", expanded=i["count"] > 0):
+                if i["reason"]:
+                    st.write(f"Reason: {i['reason']}.")
+                if i["count"]:
+                    st.write(f"**{i['title']}.** {i['why']}")
+                    st.write(f"**What to do:** {i['fix']}")
+                st.caption(f"Experimental limit: {i['target']}. {i['basis']} "
+                           + " ".join(f"[{s['title']}]({s['url']})" for s in i["sources"]))
+        for title, frames in (("Moments with a possible issue", r["wrong_frames"]),
+                              ("Moments where a check found no issue", r["correct_frames"])):
+            if frames:
+                st.subheader(title)
+                thumbs = st.columns(3)
+                for n, f in enumerate(frames):
+                    thumbs[n % 3].image(images[f["image"]], caption=f"Shot {f['shot']}, {f['seconds']} s, frame {f['frame']}")
+        if c["exercises"]:
+            st.subheader("Suggested exercises")
+            for e in c["exercises"]:
+                st.write(f"- **{e['for']}:** {e['drill']}")
+    st.caption(r["disclaimer"])
+
+
 def show_results(job):
     s = job["summary"]
     r = job["review"]
     st.subheader(f"Results: {st.session_state['sports'][job['sport']]['label']}")
+    if r:
+        return show_basketball(job)
     c1, c2, c3 = st.columns(3)
     c1.metric("Frames", s["frames_total"])
     c2.metric("Target followed in", f"{s['frames_locked']} frames")
@@ -181,24 +272,6 @@ def show_results(job):
     st.video(job["video"], format="video/mp4")
     st.download_button("Download metrics.csv", job["csv_bytes"], file_name="metrics.csv", mime="text/csv")
 
-    if r:
-        st.subheader("Shooting form review")
-        rel = r["release"]
-        rel_text = (f" At release (frame {rel['frame']}, about {rel['seconds']} s): elbow {rel['elbow_angle']}°, "
-                    f"wrist {rel['wrist_flex']}°, body lean {rel['trunk_lean']}°." if rel else "")
-        st.write(f"{r['flagged_frames']} of {r['usable_frames']} clear frames need a correction.{rel_text}")
-        for issue in r["issues"]:
-            tag = "No problem found" if not issue["count"] else (
-                f"{issue['severity']} · flagged in {issue['count']} frame{'s' if issue['count'] != 1 else ''}")
-            with st.expander(f"{issue['title']} — {tag}", expanded=issue["count"] > 0):
-                st.write(f"**What it means:** {issue['why']}")
-                st.write(f"**What to do:** {issue['fix']}")
-                if issue["frames"]:
-                    thumbs = st.columns(min(3, len(issue["frames"])))
-                    for col, f in zip(thumbs, issue["frames"]):
-                        col.image(job["images"][f["image"]],
-                                  caption=f"Frame {f['frame']} (about {f['seconds']} s): red = fault, green = target")
-        st.caption(r["disclaimer"])
 
 
 st.set_page_config(page_title="Sport Tracker", page_icon="🏃", layout="wide")
@@ -218,10 +291,16 @@ with st.sidebar:
     st.caption("Pose tracking · RTMW whole-body")
     sport = st.radio("Sport", list(SPORTS), format_func=lambda k: SPORTS[k]["label"])
     st.info(SPORTS[sport]["focus"])
+    form = SPORTS[sport]["review"]
     person = st.number_input(
-        "Person to follow", min_value=0, max_value=10, value=0,
-        help="0 = automatic: the largest, most central person on first sight. "
+        "Person to follow", min_value=0, max_value=30, value=0,
+        help="0 = automatic: whoever makes the shooting motion. If that is not clear, nobody is analysed and "
+             "the result shows numbered people to choose from." if form else
+             "0 = automatic: the largest, most central person on first sight. "
              "1, 2, … = the Nth person in that ranking, when several people are in the clip.")
+    arm = st.selectbox("Shooting arm", ["auto", "right", "left"]) if form else "auto"
+    profile = st.selectbox("Kind of shot", ["auto", "jump_shot", "free_throw", "layup"],
+                           format_func=lambda p: p.replace("_", " ")) if form else "auto"
 
 st.header("Upload a clip")
 upload = st.file_uploader("Video (.mp4, .webm, .ogv)", type=["mp4", "webm", "ogv"])
@@ -233,7 +312,7 @@ if run and upload is not None:
         with st.spinner("Uploading…"):
             reply = api_json("POST", "/api/analyze",
                              params={"sport": sport, "person": "auto" if person == 0 else person,
-                                     "name": upload.name},
+                                     "arm": arm, "profile": profile, "name": upload.name},
                              data=upload.getvalue(),
                              headers={"Content-Type": "application/octet-stream"})
     except ApiError as e:
