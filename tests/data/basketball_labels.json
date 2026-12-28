@@ -245,11 +245,11 @@
      "type": "layup"
     },
     {
-     "release": 342,
+     "release": 304,
      "type": "layup"
     }
    ],
-   "note": "animation; it freezes from about frame 305 with the arm up, so the ball leaves (342) long after the arm motion ends (299)"
+   "note": "animation. Release corrected 2026-12-28 from 342 to 304: magnified frames show the fingers on the ball at 304 and a clear gap from 306; the ball then hovers above the hand until about 334, which had been read as still held"
   },
   "kick": {
    "shots": [],

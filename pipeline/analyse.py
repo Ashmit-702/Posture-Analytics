@@ -2,22 +2,27 @@
 
 basketball   shooter, shots, phases, measurements, form rules   (pipeline/basketball.py)
 football     player, kicks, running                             (pipeline/football.py)
-athletics    follow one person and record joint angles          (here)
+athletics    follow one person, joint angles; running if seen   (here, pipeline/athletics.py)
 
 Older callers that pass only review=True/False still work: basketball / athletics.
 """
 import csv
+import json
 import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok
+from pipeline import athletics
 from pipeline.annotate import render_frame
 from pipeline.basketball import analyse_basketball
 from pipeline.football import analyse_football
 from pipeline.person_lock import PersonLock
-from pipeline.pose_rtmw import build_model, detect_people
+from pipeline.pose_rtmw import build_model, inference_device, is_person, poses_for_boxes
+from pipeline.tracker import SceneMonitor, Tracker, drop_duplicates, torso_colour
+from pipeline.video import constant_rate, video_fps
 
 PROGRESS_EVERY = 30
 SPORTS = ("basketball", "football", "athletics")
@@ -34,6 +39,24 @@ def analyse(src, out_dir, device="cuda", person="auto", review=False, log=print,
     if model is None:
         model = build_model(device=device)
     (Path(out_dir) / "review.json").unlink(missing_ok=True)    # never serve an earlier run's report
+    resampled = constant_rate(src, out_dir)
+    if resampled is None:
+        return _analyse(src, out_dir, model, sport, person, log, arm, profile)
+    log("the video has a variable frame rate: analysing a constant-rate copy; frame numbers refer to that copy")
+    try:
+        result = _analyse(resampled, out_dir, model, sport, person, log, arm, profile)
+    finally:
+        resampled.unlink(missing_ok=True)
+    report = Path(out_dir) / "review.json"
+    if report.exists():
+        review = json.loads(report.read_text(encoding="utf-8"))
+        review["clip"] = Path(src).name
+        report.write_text(json.dumps(review, indent=2), encoding="utf-8")
+        result["review"] = review
+    return result
+
+
+def _analyse(src, out_dir, model, sport, person, log, arm, profile):
     if sport == "basketball":
         return analyse_basketball(src, out_dir, model, person=person, arm=arm, profile=profile, log=log)
     if sport == "football":
@@ -45,19 +68,35 @@ def _track_only(src, out_dir, model, person, sport, log):
     (out_dir / "frames").mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     cap = cv2.VideoCapture(str(src))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    fps = video_fps(src)
     w, h = int(cap.get(3)), int(cap.get(4))
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
 
     # ---- pass 1: detect, lock, track ----
     lock = PersonLock(w, h, person)
     info = []  # per frame: {"kp", "sc", "others"}; kp None when the target is lost
+    # everybody is tracked too, so that a runner can be followed instead of the most prominent person
+    tracker, monitor = Tracker(fps), SceneMonitor()
+    cuts, camera, everyone, pos = [], [], [], np.zeros(2)
     while True:
         ok, fr = cap.read()
         if not ok:
             break
-        kps, scs = detect_people(model, fr)
         idx = len(info)
+        if monitor.is_cut(fr):
+            tracker.cut()
+            cuts.append(idx)
+        boxes = np.asarray(model.det_model(fr), float).reshape(-1, 4)
+        pos = pos + monitor.shift(boxes, w)
+        camera.append(pos)
+        kps, scs = poses_for_boxes(model, fr, boxes, batch=False)    # one inference per person
+        real = is_person(scs)
+        kps, scs, boxes = kps[real], scs[real], boxes[real]
+        unique = drop_duplicates(boxes) if len(boxes) else []
+        tracks = tracker.update(idx, [boxes[j] for j in unique], [torso_colour(fr, boxes[j]) for j in unique])
+        for j, track in zip(unique, tracks):
+            track.poses[idx] = (np.float32(kps[j]), np.float32(scs[j]))
+        everyone.append((kps, scs))
         i = lock.update(idx, kps, scs)
         others = ([k for j, k in enumerate(kps) if j != i], [s for j, s in enumerate(scs) if j != i])
         info.append({"kp": None if i is None else kps[i], "sc": None if i is None else scs[i], "others": others})
@@ -65,9 +104,21 @@ def _track_only(src, out_dir, model, person, sport, log):
             log(f"processed frame {idx + 1}/{total or '?'}")
     cap.release()
     n = len(info)
+    clip = {"fps": fps, "w": w, "h": h, "n": n, "cuts": cuts, "camera": np.array(camera)}
+    runners = athletics.find_runners(tracker.tracks, clip) if person == "auto" and n else []
+    if runners:     # follow the runner; the other detections are drawn as before
+        poses = runners[0][0].poses
+        for i, (kps, scs) in enumerate(everyone):
+            kp, sc = poses.get(i, (None, None))
+            mine = [j for j, k in enumerate(kps) if kp is not None and np.array_equal(np.float32(k), kp)]
+            info[i] = {"kp": None if kp is None else kps[mine[0]], "sc": None if kp is None else scs[mine[0]],
+                       "others": ([k for j, k in enumerate(kps) if j not in mine],
+                                  [s for j, s in enumerate(scs) if j not in mine])}
     locked = [i for i, r in enumerate(info) if r["kp"] is not None]
     log(f"tracked {n} frames, target present in {len(locked)}, lost in {n - len(locked)}")
-    if locked:
+    if runners:
+        log(f"following a runner ({runners[0][1]['steps']} steps), {len(runners)} runner(s) seen")
+    elif locked:
         log(f"locked onto person (rule: {person}) first seen at frame {lock.lock_frame}")
     else:
         log(f"no person lock (requested: {person}) - nothing to measure")
@@ -88,8 +139,17 @@ def _track_only(src, out_dir, model, person, sport, log):
     vw.release()
 
     _write_csv(out_dir, sport, info, metrics, valid, w, h)
+    review = None
+    poses = {i: (np.float32(info[i]["kp"]), np.float32(info[i]["sc"])) for i in locked}
+    running = runners[0][1] if runners else athletics.running_of(poses, clip) if n else None
+    if running:
+        review = athletics.report(src.name, clip, poses, running, runners, bool(runners))
+        review["inference_device"] = inference_device(model)
+        (out_dir / "review.json").write_text(json.dumps(review, indent=2), encoding="utf-8")
+    else:
+        log("no running recognised: angles only, no athletics report")
     log(f"{n} frames in {time.time() - t0:.1f} s")
-    return {"frames": n, "locked": len(locked), "review": None, "codec": "mp4v"}
+    return {"frames": n, "locked": len(locked), "review": review, "codec": "mp4v"}
 
 
 def _write_csv(out_dir, sport, info, metrics, valid, w, h):

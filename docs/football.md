@@ -14,28 +14,51 @@ Kicks and running from body keypoints. **Nothing is judged**: there are no valid
 
 ## What counts as a kick
 
-The swinging foot passes the planted foot:
+Two routes. Neither ever confirms ball contact (`contact_confirmed` stays `false`).
 
-- fast (10 torso lengths per second or more) while the other foot is nearly still,
-- low (a running stride passes high), with the knee opened again (65 deg of bend or less),
-- after a backswing of 60 deg or more, ending well in front of the plant foot,
-- moving one way (ankles that swap left/right between frames are rejected).
+**Leg swing** (`kicks[].source = "pose"`), measured as distances in the picture:
 
-The **strike** is the frame of that pass. It is not confirmed ball contact.
+- one foot fast (10 torso lengths per second or more) while the other is nearly still and low,
+- after a backswing (feet apart, knee bent 60 deg or more) and with the knee opening again,
+- the foot travelling at least 1.2 torso lengths through the strike (it does not have to pass the plant
+  foot sideways, so a follow-through across the body counts),
+- not inside a stretch of running, and not ankles jumping back and forth.
 
-These numbers were chosen while looking at the sample clips, including basketball clips used as
-"no kick here" examples. They are not independently validated.
+**Ball take-off** (`source = "ball"`, needs the ball model): a ball of a plausible size, at a player's legs,
+suddenly flies off, also relative to the player. It works when the leg keypoints fail. Such a kick is
+`uncertain`, has no leg measurements, and `kicking_leg` can be `unclear`.
 
+These numbers were chosen on development clips. They are not independently validated.
+
+## Optional ball model
+
+Put an 80-class YOLOX ONNX file at `models/ball.onnx` (or set `POSTURE_BALL_MODEL`). Tried with
+[`yolox_s.onnx`](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0) (Apache-2.0, 34 MB,
+SHA256 `C5C2D13E59AE883E6AF3B45DAEA64AF4833A4951C92D116EC270D9DDBE998063`). Check its licence terms for your use.
+No new Python package is needed. It runs on crops around moving players and kicking feet, which adds run
+time, mostly on CPU.
+
+`kicks[].ball.status`:
+
+| status | meaning | a leg-swing kick stays "detected" |
+|---|---|---|
+| `left_foot` | a ball was at the foot or legs and then left | yes |
+| `stayed` | the ball did not move (practice swing, miss) | no |
+| `not_at_foot`, `not_seen`, `unclear` | nothing shows a ball was kicked | no |
+
+The detector misses small and blurred balls, so a real kick can stay "uncertain". The file is not in the
+repository; each machine that should use it needs its own copy.
 ## Running
 
-Legs pass each other at a regular 120-300 steps per minute, at least four steps, with one foot clearly
-higher while passing. Reported: cadence, knee drive, swing knee bend, trunk lean, left/right differences
-(differences only from a true side view). **No real running clip was available: tested on synthetic players only.**
+The two feet take turns being clearly higher, 143-300 times a minute, for at least four steps. This is
+visible from the front, the side and at an angle. Reported: cadence, knee drive, swing knee bend, trunk lean, left/right differences
+(differences only from a true side view). The same code (`analysis/gait.py`) serves athletics.
 
 ## Limits
 
-- No ball detection: no contact, ball speed or direction. A practice swing without a ball counts as a kick.
-- Side or angled view only. A kick or run towards the camera is not seen.
+- No ball speed or direction. Without the ball model, a practice swing without a ball counts as a kick.
+- A leg swing straight towards or away from the camera is not seen (the ball route may still see it).
+- Running angles (knee drive, lean) need a side or angled view; cadence does not.
 - No ground contact time, flight phases, speed or distances.
 - Angles are angles in the picture. From an angled view they can be off by much more than a few degrees.
 - At 30 fps a kick swing lasts only a few frames, so the strike and the phase borders are rough.

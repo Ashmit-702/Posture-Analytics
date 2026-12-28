@@ -384,10 +384,9 @@ def test_recorded_clip(name):
     r = analyse_people(V.load_clip(V.DATA / f"{name}.npz"), "auto", "auto", "auto")
     assert r["pick"]["status"] == "identified"
     pairs, extra = V.match([s for s in r["shots"] if s["status"] == "detected"], LABELS[name]["shots"])
-    # finishes: one shot is hidden behind a mannequin. layup_anim: the animation freezes with the arm up,
-    # so the shot is found where the arm moves (299), long before the ball leaves (342)
-    missed = {"finishes": 1, "layup_anim": 1}.get(name, 0)
-    assert [s["events"]["release"]["status"] for s in extra] == (["uncertain"] if name == "layup_anim" else [])
+    # finishes: one shot is hidden behind a mannequin
+    missed = {"finishes": 1}.get(name, 0)
+    assert extra == []
     assert sum(s is None for _, s in pairs) <= missed
     for truth, s in pairs:
         if s:

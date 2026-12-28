@@ -1,0 +1,130 @@
+{
+    "_note":  "Held-out clips: labelled by eye from frame sheets before any detector was run (2026-12-28), by the developer assistant, not a coach. Do not tune detection settings on them.",
+    "football":  {
+                     "fb_nz_canada":  {
+                                          "kicks":  [
+                                                        {
+                                                            "contact":  127,
+                                                            "foot":  "right"
+                                                        }
+                                                    ],
+                                          "note":  "corner kick, player number 8"
+                                      },
+                     "fb_child_alone":  {
+                                            "kicks":  [
+                                                          {
+                                                              "contact":  108,
+                                                              "foot":  null
+                                                          }
+                                                      ],
+                                            "note":  "one shot after a run-up in frames 0-145; player small; later frames the player is a few pixels tall"
+                                        },
+                     "fb_girls_training":  {
+                                               "kicks":  [
+
+                                                         ],
+                                               "ambiguous":  [
+                                                                 [
+                                                                     194,
+                                                                     248
+                                                                 ]
+                                                             ],
+                                               "note":  "ball touches and a short pass by small players; no clear strike with a backswing"
+                                           },
+                     "fb_girls_playing":  {
+                                              "kicks":  [
+
+                                                        ],
+                                              "note":  "players far too small to measure"
+                                          },
+                     "fb_men_kicking":  {
+                                            "kicks":  [
+
+                                                      ],
+                                            "note":  "close-up of legs only, no torso in frame; must not report a measured kick"
+                                        },
+                     "fb_penalty_goal":  {
+                                             "kicks":  [
+
+                                                       ],
+                                             "note":  "players far too small"
+                                         },
+                     "fb_shot_above":  {
+                                           "kicks":  [
+
+                                                     ],
+                                           "note":  "drone view, players far too small"
+                                       },
+                     "fb_corner":  {
+                                       "kicks":  [
+
+                                                 ],
+                                       "note":  "players far too small; a standing assistant referee in the foreground"
+                                   },
+                     "fb_penalty_kyiv":  {
+                                             "kicks":  [
+
+                                                       ],
+                                             "note":  "stewards and crowd in the foreground; players far too small"
+                                         }
+                 },
+    "running":  {
+                    "run_arakawa":  {
+                                        "running":  true,
+                                        "note":  "three runners one after another, side view: about frames 0-170, 100-230, 200-344"
+                                    },
+                    "run_springshoes":  {
+                                            "running":  true,
+                                            "note":  "two runners in red approach, about frames 150-300; another person on spring boots"
+                                        },
+                    "run_stockholm":  {
+                                          "running":  true,
+                                          "note":  "one marathon runner approaches, whole clip"
+                                      },
+                    "run_columbus":  {
+                                         "running":  true,
+                                         "note":  "runners small in the frame; also walkers"
+                                     },
+                    "run_marinepark1":  {
+                                            "running":  false,
+                                            "note":  "a cyclist and distant walkers"
+                                        },
+                    "run_marinepark2":  {
+                                            "running":  false,
+                                            "note":  "no person near the camera"
+                                        }
+                },
+    "jump":  {
+                 "jump_long1":  {
+                                    "athlete":  "teal vest",
+                                    "approach":  [
+                                                     0,
+                                                     39
+                                                 ],
+                                    "takeoff":  39,
+                                    "landing":  67,
+                                    "note":  "long jump; header says 600 fps, timestamps say 29.8"
+                                }
+             },
+    "sources":  {
+                    "where":  "Wikimedia Commons, \u0027File:\u0027 titles below; openly licensed, not stored in this repository",
+                    "titles":  {
+                                   "fb_corner":  "FC Utrecht takes a Corner.ogv",
+                                   "run_springshoes":  "Spring shoes jogger Riverside Park jeh.ogv",
+                                   "fb_penalty_kyiv":  "FC Dynamo Kyiv vs FK Partizan 07-12-2017 (penalty kick for Dynamo).webm",
+                                   "fb_men_kicking":  "Men kicking footballs.webm",
+                                   "fb_penalty_goal":  "Sidemen Charity Match 2025 - Goal - Zerkaa - Josh Zerker - Joshua Bradley.webm",
+                                   "fb_nz_canada":  "2018 FIFA U-17 Women\u0027s World Cup - New Zealand vs Canada - 22.webm",
+                                   "fb_child_alone":  "Child playing soccer alone at Vesilahti, Finland.ogv",
+                                   "run_arakawa":  "Jogging - near arakawa river - tokyo japan - 2022 may 3.webm",
+                                   "jump_long1":  "Meeting Chaussettes - un saut en longueur.webm",
+                                   "fb_girls_training":  "Girls football training.webm",
+                                   "fb_shot_above":  "Amateurfußball Torschuss von oben.webm",
+                                   "run_marinepark1":  "Marine Park Jogging and biking path.webm",
+                                   "run_columbus":  "2018 Columbus Marathon runners.webm",
+                                   "run_stockholm":  "Stockholm Marathon 2015 35 km 2.webm",
+                                   "run_marinepark2":  "Marine Park (Brooklyn) Jogging Path.webm",
+                                   "fb_girls_playing":  "Girls playing football.webm"
+                               }
+                }
+}

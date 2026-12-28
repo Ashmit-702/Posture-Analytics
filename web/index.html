@@ -271,6 +271,7 @@ function renderFootball(job) {
        <p class="hint">${esc(r.player.reason)} To analyse somebody else, enter their number under "Person to follow" and run again.</p></details>` : "";
   const kicks = r.kicks.map((k) => `<details ${k.number === 1 ? "open" : ""}><summary><b>Kick ${k.number}</b> · ${esc(k.kicking_leg)} leg · strike about ${k.strike_seconds} s${k.status === "detected" ? "" : " · uncertain"}</summary>
     ${k.image ? `<div class="shot"><img data-img="${esc(k.image)}" alt="estimated strike"></div>` : ""}
+    ${k.ball ? `<p class="hint">${esc(k.ball.text)}</p>` : ""}
     <p class="hint">${k.phases.map((p) => `${esc(p.name)} ${p.start_seconds}–${p.end_seconds} s`).join(" · ")}</p>${measureTable(k.measurements)}</details>`).join("");
   const run = r.running ? `<h2>Running, ${r.running.start_seconds}–${r.running.end_seconds} s</h2>${measureTable(r.running.measurements)}` : "";
   $("review").innerHTML = `<div class="card concl" style="margin-bottom:18px"><h2>${esc(c.rating)}</h2><p>${esc(c.text)}</p>
@@ -279,6 +280,15 @@ function renderFootball(job) {
   $("review").querySelectorAll("img[data-img]").forEach((img) => {
     fetchBlobUrl(`/api/jobs/${job.id}/${img.dataset.img}`).then((u) => (img.src = u)).catch(() => {});
   });
+}
+
+function renderAthletics(job) {
+  const r = job.report, run = r.running;
+  $("review").innerHTML = `<div class="card concl" style="margin-bottom:18px"><h2>${esc(r.conclusion.rating)}</h2><p>${esc(r.conclusion.text)}</p>
+      <p class="hint">${esc(r.player.reason)} ${esc(r.disclaimer)}</p></div>
+    ${r.video_quality.map((f) => `<p class="hint">${esc(f.text)} ${esc(f.advice)}</p>`).join("")}
+    <h2>Running, ${run.start_seconds}–${run.end_seconds} s</h2>${measureTable(run.measurements)}
+    <details><summary>What this analysis cannot measure</summary><ul>${r.unsupported.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
 }
 
 // a link only for a file the server really has
@@ -311,7 +321,7 @@ async function loadJob(job) {
     v.src = video;
     box.appendChild(v);
   }
-  if (job.report) renderFootball(job);
+  if (job.report) (job.report.sport === "athletics" ? renderAthletics : renderFootball)(job);
   else renderReview(job);
 }
 async function pollJob(id) {

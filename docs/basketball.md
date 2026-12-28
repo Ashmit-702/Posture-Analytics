@@ -64,7 +64,9 @@ Joint angles from 2D pose are typically off by [4 to 7 degrees](https://pmc.ncbi
 
 ## Known limits
 
-- The ball is not tracked. Every release is an estimate from arm motion. For layups and dunks it is always marked uncertain.
+- Every release is an estimate from arm motion; for layups and dunks it is marked uncertain. With the optional ball
+  model (see football.md) the release is taken from the ball when it is watched leaving the hand
+  (`confirmed_by_ball: true`). The detector often does not see the ball, and then nothing changes.
 - Angles are angles in the picture, not 3D joint angles. "Side" and "front" are accepted up to roughly 40 and 35 degrees off, which makes lean and bend look smaller.
 - A shot whose arm never opens beyond 125 degrees is not recognised as a shot.
 - Shots mostly hidden behind another player or an object are missed.

@@ -17,6 +17,7 @@ import numpy as np
 from analysis.football import SELECTED, SUPPORTED, UNSUPPORTED, analyse_people
 from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok
 from pipeline.annotate import C_LOCK, C_OTHER, C_TARGET, C_TEXT, banner, draw_locked, hud, label, people_sheet, skeleton
+from pipeline.ball import BallDetector, check_kicks, find_takeoffs, model_path
 from pipeline.basketball import track_clip
 from pipeline.pose_rtmw import inference_device
 from pipeline.video import VideoOut, read_frames
@@ -31,7 +32,13 @@ def analyse_football(src, out_dir, model, person="auto", log=print):
     (out_dir / "frames").mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     clip = track_clip(src, model, log)
-    res = analyse_people(clip, person)
+    ball_check, weights = None, model_path()
+    if weights:
+        detector = BallDetector(weights, inference_device(model))
+        def ball_check(players):
+            check_kicks(src, clip, players, detector, log)
+            find_takeoffs(src, clip, players, detector, log)
+    res = analyse_people(clip, person, ball_check)
     n, fps, pick = clip["n"], clip["fps"], res["pick"]
     poses = pick.track.poses if pick else {}
     log(f"tracked {n} frames, target present in {len(poses)}, lost in {n - len(poses)}")
@@ -129,7 +136,7 @@ def _annotate(img, i, fps, res, kp, sc, row):
             lines.append(f"Phase: {row['phase'] or '-'}")
             joint = 13 if kick["kicking_leg"] == "left" else 14
             key = "knee_L" if joint == 13 else "knee_R"
-            if key in row["values"]:
+            if kick["kicking_leg"] != "unclear" and key in row["values"]:
                 label(img, f"knee bend {180 - row['values'][key]:.0f}", kp[joint] + [12, -12])
         elif row and row["event"]:
             lines.append("Running")
@@ -140,14 +147,15 @@ def _annotate(img, i, fps, res, kp, sc, row):
     elif kp is None:
         label(img, "PLAYER NOT VISIBLE", (12, H - 24), bg=(0, 0, 150))
     elif any(0 <= i - k["strike_frame"] < 0.4 * fps for k in res["kicks"]):
-        label(img, "STRIKE (estimated, ball not tracked)", (12, H - 24), bg=C_LOCK, fg=(0, 0, 0))
+        note = "contact not confirmed" if res["ball_checked"] else "ball not tracked"
+        label(img, f"STRIKE (estimated, {note})", (12, H - 24), bg=C_LOCK, fg=(0, 0, 0))
     return img
 
 
 def _kick_image(out_dir, img, i, fps, kp, sc, kick):
     skeleton(img, kp, sc, thick=max(2, img.shape[0] // 260))
     hip, knee, ankle = (11, 13, 15) if kick["kicking_leg"] == "left" else (12, 14, 16)
-    if np.min(sc[[hip, knee, ankle]]) >= 0.3:
+    if kick["kicking_leg"] != "unclear" and np.min(sc[[hip, knee, ankle]]) >= 0.3:
         for a, b in ((hip, knee), (knee, ankle)):
             cv2.line(img, tuple(int(v) for v in kp[a]), tuple(int(v) for v in kp[b]), C_TARGET, 4, cv2.LINE_AA)
         cv2.circle(img, tuple(int(v) for v in kp[ankle]), max(8, img.shape[0] // 70), C_TEXT, 2, cv2.LINE_AA)
@@ -174,7 +182,13 @@ def _review(src, clip, res, poses, table, images):
         "kicks": [{**k, "image": f"frames/{images[k['number']]}" if k["number"] in images else None} for k in res["kicks"]],
         "running": res["running"],
         "video_quality": res["findings"], "conclusion": res["conclusion"],
-        "supported": SUPPORTED, "unsupported": UNSUPPORTED,
-        "disclaimer": "Experimental 2D video measurements, not medical or scientific standards. The ball is not "
-                      "detected, so a kick strike is an estimate from leg movement. Angles are angles in the picture.",
+        "ball_checked": res["ball_checked"],
+        "supported": SUPPORTED + (["whether a ball left the kicking foot (supporting evidence, not confirmed contact)"]
+                                  if res["ball_checked"] else []),
+        "unsupported": (["confirmed ball contact, ball speed or shot direction"] + UNSUPPORTED[1:]
+                        if res["ball_checked"] else UNSUPPORTED),
+        "disclaimer": "Experimental 2D video measurements, not medical or scientific standards. A kick strike is an "
+                      + ("estimate from leg movement; the ball is only looked for around it. "
+                         if res["ball_checked"] else "estimate from leg movement; the ball is not detected. ")
+                      + "Angles are angles in the picture.",
     }

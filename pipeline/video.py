@@ -2,8 +2,84 @@
 import queue
 import subprocess
 import threading
+from pathlib import Path
 
 import cv2
+import numpy as np
+
+
+FPS_TOLERANCE = 0.1
+MAX_DRIFT_S = 0.15          # frame times may differ this much from "frame number / frame rate"
+MAX_RESAMPLE_FPS = 60.0
+
+
+def frame_rate(header, times_ms):
+    """Frames per second from the file header, checked against the frame timestamps.
+
+    Some files (often WebM) declare 1000 or 30000 fps, or a plausible but wrong number.
+    Every time rule depends on this value, so the timestamps win when they disagree.
+    """
+    measured = None
+    if len(times_ms) >= 10 and times_ms[-1] > times_ms[0]:
+        measured = 1000.0 * (len(times_ms) - 1) / (times_ms[-1] - times_ms[0])
+        measured = measured if 1 <= measured <= 480 else None
+    usable = 1 <= header <= 480
+    if measured and (not usable or abs(header - measured) / measured > FPS_TOLERANCE):
+        return float(measured)
+    return float(header) if usable else 30.0
+
+
+def frame_times(path):
+    """(header fps, [timestamp in ms of every frame])."""
+    cap = cv2.VideoCapture(str(path))
+    try:
+        header, times = cap.get(cv2.CAP_PROP_FPS), []
+        while cap.grab():
+            times.append(cap.get(cv2.CAP_PROP_POS_MSEC))
+    finally:
+        cap.release()
+    return header, times
+
+
+def video_fps(path):
+    return frame_rate(*frame_times(path))
+
+
+def variable_rate(times_ms):
+    """The constant rate to resample to when the frame times are uneven, else None.
+
+    Every speed and event time assumes evenly spaced frames. Phone and screen recordings can
+    slow down part way, which shifts events by a second or more.
+    """
+    t = np.asarray(times_ms, float) / 1000.0
+    if len(t) < 10:
+        return None
+    gaps = np.diff(t)
+    if not t[-1] > t[0] or (gaps <= 0).mean() > 0.02:       # unusable timestamps: leave the file alone
+        return None
+    even = np.linspace(t[0], t[-1], len(t))
+    if np.abs(t - even).max() <= MAX_DRIFT_S:
+        return None
+    return float(min(MAX_RESAMPLE_FPS, 1.0 / np.percentile(gaps[gaps > 0], 10)))
+
+
+def constant_rate(src, folder):
+    """A constant-frame-rate copy of src in folder when src needs one, else None."""
+    rate = variable_rate(frame_times(src)[1])
+    if rate is None:
+        return None
+    try:
+        import imageio_ffmpeg
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        return None
+    out = Path(folder) / "constant_rate.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-an",
+                           "-vf", f"fps={rate:.6f},pad=ceil(iw/2)*2:ceil(ih/2)*2", "-c:v", "libx264",
+                           "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(out)],
+                          capture_output=True)
+    return out if done.returncode == 0 and out.is_file() else None
 
 
 def read_frames(path, ahead=8):

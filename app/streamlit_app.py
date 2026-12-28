@@ -238,7 +238,7 @@ def show_football(job):
         with st.expander("People in the clip", expanded=not r["player"]["person"]):
             st.image(images[r["people_image"]])
             st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
-    show_video(job, "Yellow box = the followed player. The strike moment is estimated; the ball is not tracked.")
+    show_video(job, "Yellow box = the followed player. The strike moment is estimated; ball contact is not confirmed.")
     show_downloads(job)
     if r["video_quality"]:
         with st.expander("Video quality"):
@@ -248,7 +248,8 @@ def show_football(job):
         flag = "" if k["status"] == "detected" else " · UNCERTAIN"
         with st.expander(f"Kick {k['number']} · {k['kicking_leg']} leg · strike about {k['strike_seconds']} s{flag}",
                          expanded=k["number"] == 1):
-            st.caption(f"Detection confidence {100 * k['confidence']:.0f}%. Ball contact is not confirmed.")
+            st.caption(f"Detection confidence {100 * k['confidence']:.0f}%. Ball contact is not confirmed. "
+                       + k.get("ball", {}).get("text", ""))
             if k["image"] and images.get(k["image"]):
                 st.image(images[k["image"]])
             st.table([{"Phase": p["name"], "From (s)": p["start_seconds"], "To (s)": p["end_seconds"]} for p in k["phases"]])
@@ -257,6 +258,25 @@ def show_football(job):
         run = r["running"]
         st.subheader(f"Running, {run['start_seconds']}–{run['end_seconds']} s")
         show_measurements(run["measurements"])
+    with st.expander("What this analysis can and cannot measure"):
+        st.markdown("**Supported**\n" + "\n".join(f"- {x}" for x in r["supported"]))
+        st.markdown("**Not supported**\n" + "\n".join(f"- {x}" for x in r["unsupported"]))
+    st.caption(r["disclaimer"])
+
+
+def show_athletics(job):
+    r, run = job["report"], job["report"]["running"]
+    st.info(f"**{r['conclusion']['rating']}.** {r['conclusion']['text']}")
+    cols = st.columns(3)
+    cols[0].metric("Running steps", run["steps"])
+    cols[1].metric("Camera view", run["view"] or "unclear")
+    cols[2].metric("Athlete seen in", f"{r['player']['seen_in_frames']} frames", help=r["player"]["reason"])
+    show_video(job, "Yellow box = the followed athlete. Angles are measured, not judged.")
+    show_downloads(job)
+    for f in r["video_quality"]:
+        st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
+    st.subheader(f"Running, {run['start_seconds']}–{run['end_seconds']} s")
+    show_measurements(run["measurements"])
     with st.expander("What this analysis can and cannot measure"):
         st.markdown("**Supported**\n" + "\n".join(f"- {x}" for x in r["supported"]))
         st.markdown("**Not supported**\n" + "\n".join(f"- {x}" for x in r["unsupported"]))
@@ -326,7 +346,7 @@ def show_results(job):
     if r:
         return show_basketball(job)
     if job["report"]:
-        return show_football(job)
+        return show_athletics(job) if job["report"]["sport"] == "athletics" else show_football(job)
     c1, c2, c3 = st.columns(3)
     c1.metric("Frames", s["frames_total"])
     c2.metric("Target followed in", f"{s['frames_locked']} frames")

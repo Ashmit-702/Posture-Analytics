@@ -255,6 +255,11 @@ def finish(body, shot, arm, number, cfg=SHOT):
     lead = arm if arm and shot["found"].get(arm) else shot["lead"]
     f = shot["found"][lead]
     pocket, bent, rel = shot["pocket"], f["bent"], f["release"]
+    seen_leaving = shot.get("ball_release")     # set when the ball was watched leaving the hand
+    if seen_leaving is not None and bent <= seen_leaving < body.n:
+        rel = seen_leaving
+    else:
+        seen_leaving = None
     a, b = shot["region"]
     arms = {s: body.arm(s) for s in SIDES}
     apart = body.hands_apart()
@@ -324,10 +329,13 @@ def finish(body, shot, arm, number, cfg=SHOT):
         note = "the hips are out of the frame, so body size and timing are rough"
     elif finish_at_rim:
         note = "in a one-handed or running finish the ball can leave well after the arm is straight"
-    ev["release"] = _event(body, rel, "estimated" if rel_ok else "uncertain",
-                           shot["confidence"] * (0.4 + 0.6 * rel_cover) * (1 if agree else 0.7), note)
+    strength = shot["confidence"] * (0.4 + 0.6 * rel_cover) * (1 if agree else 0.7)
+    if seen_leaving is not None:
+        rel_ok, note = sure, "the ball was seen leaving the hand"
+        strength = max(strength, shot["confidence"])
+    ev["release"] = _event(body, rel, "estimated" if rel_ok else "uncertain", strength, note)
     ev["release"]["uncertainty_frames"] = int(max(2, np.ceil(cfg["release_uncertainty_s"] * fps)))
-    ev["release"]["confirmed_by_ball"] = False
+    ev["release"]["confirmed_by_ball"] = seen_leaving is not None
 
     # follow-through: until the shooting wrist drops back to shoulder height
     limit = min(body.n - 1, rel + int(cfg["follow_max_s"] * fps))

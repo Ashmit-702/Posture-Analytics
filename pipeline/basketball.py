@@ -19,12 +19,13 @@ from analysis.measurements import METRICS, ShotMeasurer
 from analysis.metrics import CSV_JOINTS, frame_metrics, is_valid, joints_ok, shot_metrics
 from analysis.quality import assess, crop_quality
 from analysis.shots import EVENTS, decide_arm, finish
+from pipeline.ball import BallDetector, find_releases, model_path
 from pipeline.annotate import banner, draw_evidence, people_sheet, render_shooter
 from pipeline.form_review import API_ID, PROFILES, RETIRED, RULE_BY_ID, conclude, profile_of, review_shot, summarise_rules
 from pipeline.pose_rtmw import inference_device, is_person, poses_for_boxes
 from pipeline.shooter import build_people, choose
 from pipeline.tracker import SceneMonitor, Tracker, drop_duplicates, pose_candidates, torso_colour
-from pipeline.video import VideoOut, read_frames
+from pipeline.video import VideoOut, read_frames, video_fps
 
 MAX_POSED = 8           # people per frame that get a pose
 MIN_REL_HEIGHT = 0.35   # people smaller than this share of the tallest one are spectators
@@ -41,10 +42,9 @@ def track_clip(src, model, log):
     cap = cv2.VideoCapture(str(src))
     if not cap.isOpened():
         raise RuntimeError("the video could not be opened")
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    fps = fps if 1 <= fps <= 1000 else 30.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
     cap.release()
+    fps = video_fps(src)
     tracker, monitor = Tracker(fps), SceneMonitor()
     cuts, camera, crops, pos = [], [], {}, np.zeros(2)
     w = h = n = 0
@@ -92,12 +92,17 @@ def phases_of(shot):
     return [(name, a, b) for (name, a), b in zip(marks, ends) if b >= a]
 
 
-def analyse_people(clip, person, arm, profile):
-    """Shooter, shots, measurements and rule results. No video access, so easy to test."""
+def analyse_people(clip, person, arm, profile, ball_check=None):
+    """Shooter, shots, measurements and rule results. No video access, so easy to test.
+
+    ball_check(found) may watch the ball and note on each raw shot when it left the hand.
+    """
     people = build_people(clip["tracks"], clip["fps"], clip["w"], clip["h"], clip["camera"])
     pick = choose(people, person)
     group = pick["group"]
     found = sorted(((b, s) for p in group for b, s in p.found), key=lambda x: x[0].start + x[1]["pocket"])
+    if ball_check:
+        ball_check(found)
     side, arm_conf, arm_reason = decide_arm([s for _, s in found], arm)
     if arm == "auto" and side is None and found and "different" not in arm_reason:
         # the clearest shot can settle the arm for the others of the same person
@@ -133,7 +138,11 @@ def analyse_basketball(src, out_dir, model, person="auto", arm="auto", profile="
     t0 = time.time()
     clip = track_clip(src, model, log)
     t1 = time.time()
-    res = analyse_people(clip, person, arm, profile)
+    ball_check, weights = None, model_path()
+    if weights:
+        detector = BallDetector(weights, inference_device(model))
+        ball_check = lambda found: find_releases(src, clip, found, detector, log)
+    res = analyse_people(clip, person, arm, profile, ball_check)
     pick, shots, fps, n = res["pick"], res["shots"], clip["fps"], clip["n"]
 
     poses = {f: v for p in pick["group"] for f, v in p.track.poses.items()}
@@ -344,5 +353,7 @@ def _review(src, clip, res, poses, frames, files):
         "video_quality": res["quality"], "conclusion": res["conclusion"],
         "metric_definitions": METRICS, "events": list(EVENTS), "limits": RULE_LIMITS,
         "disclaimer": "Experimental coaching hints from 2D video, not medical or scientific standards. "
-                      "The ball is not tracked, so every release time is an estimate. Check with a coach.",
+                      + ("A release marked confirmed_by_ball was seen on the ball; the others are estimates from arm motion. " if any(
+                          s["events"]["release"]["confirmed_by_ball"] for s in shots) else
+                       "The ball is not tracked, so every release time is an estimate. ") + "Check with a coach.",
     }
