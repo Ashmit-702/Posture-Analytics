@@ -90,7 +90,7 @@
       <label>Video <input id="file" type="file" accept="video/mp4,video/webm,video/ogg"></label>
       <button id="run" type="button" disabled>Upload and analyse</button>
     </div>
-    <p class="hint">Every frame is processed. Person 0 = automatic. In basketball that is whoever clearly makes the shooting motion; if that is unclear, nobody is judged and you can choose from numbered people. In other sports it is the largest, most central person on first sight.</p>
+    <p class="hint">Every frame is processed. Person 0 = automatic. In basketball that is whoever clearly makes the shooting motion; if that is unclear, nobody is judged and you can choose from numbered people. In football it is whoever clearly kicks or runs. In athletics it is the largest, most central person on first sight.</p>
     <p id="status" class="hint"></p>
     <pre id="log" hidden></pre>
   </section>
@@ -99,7 +99,9 @@
     <h2 id="resTitle">Results</h2>
     <div class="stats" id="stats"></div>
     <div id="videoBox"></div>
-    <p><a id="csvLink" href="#" download="metrics.csv" hidden>Download metrics.csv</a></p>
+    <p><a id="csvLink" href="#" hidden>Download metrics.csv</a>
+       <a id="jsonLink" href="#" hidden>Download review.json</a>
+       <a id="mp4Link" href="#" hidden>Download annotated.mp4</a></p>
     <div id="review"></div>
   </section>
 </main>
@@ -252,21 +254,66 @@ function renderReview(job) {
   });
 }
 
+function measureTable(ms) {
+  const all = Object.values(ms), done = all.filter((m) => m.value !== null), missing = all.filter((m) => m.value === null);
+  return (done.length ? `<div class="wide"><table><tr><th>Measurement (in the picture, not 3D)</th><th>Value</th></tr>${done.map((m) =>
+      `<tr><td>${esc(m.name)}</td><td>${m.value} ${esc(m.unit)}</td></tr>`).join("")}</table></div>` : "")
+    + (missing.length ? `<p class="hint">Not measured</p><ul class="hint">${missing.map((m) => `<li>${esc(m.name)}: ${esc(m.reason)}</li>`).join("")}</ul>` : "");
+}
+
+function renderFootball(job) {
+  const r = job.report, c = r.conclusion;
+  $("stats").innerHTML = [["Kick-like swings", r.kicks.length], ["Running steps", r.running ? r.running.steps : "none found"],
+    ["Player", r.player.person ? `person ${r.player.person}` : "not identified"]]
+    .map(([a, b]) => `<div class="stat"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("");
+  const people = r.people_image && (r.people.length > 1 || !r.player.person)
+    ? `<details ${r.player.person ? "" : "open"}><summary>People in the clip</summary><div class="wide"><img data-img="${esc(r.people_image)}" alt="numbered people"></div>
+       <p class="hint">${esc(r.player.reason)} To analyse somebody else, enter their number under "Person to follow" and run again.</p></details>` : "";
+  const kicks = r.kicks.map((k) => `<details ${k.number === 1 ? "open" : ""}><summary><b>Kick ${k.number}</b> · ${esc(k.kicking_leg)} leg · strike about ${k.strike_seconds} s${k.status === "detected" ? "" : " · uncertain"}</summary>
+    ${k.image ? `<div class="shot"><img data-img="${esc(k.image)}" alt="estimated strike"></div>` : ""}
+    <p class="hint">${k.phases.map((p) => `${esc(p.name)} ${p.start_seconds}–${p.end_seconds} s`).join(" · ")}</p>${measureTable(k.measurements)}</details>`).join("");
+  const run = r.running ? `<h2>Running, ${r.running.start_seconds}–${r.running.end_seconds} s</h2>${measureTable(r.running.measurements)}` : "";
+  $("review").innerHTML = `<div class="card concl" style="margin-bottom:18px"><h2>${esc(c.rating)}</h2><p>${esc(c.text)}</p>
+      <p class="hint">${esc(r.disclaimer)}</p></div>${people}${kicks}${run}
+    <details><summary>What this analysis cannot measure</summary><ul>${r.unsupported.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
+  $("review").querySelectorAll("img[data-img]").forEach((img) => {
+    fetchBlobUrl(`/api/jobs/${job.id}/${img.dataset.img}`).then((u) => (img.src = u)).catch(() => {});
+  });
+}
+
+// a link only for a file the server really has
+async function offer(job, id, file) {
+  const link = $(id);
+  link.hidden = true;
+  try {
+    const url = await fetchBlobUrl(`/api/jobs/${job.id}/${file}`);
+    link.href = url;
+    link.download = `${(job.filename || "clip").replace(/\.[^.]*$/, "")}_${file}`;
+    link.hidden = false;
+    return url;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function loadJob(job) {
   $("results").hidden = false;
   $("resTitle").textContent = `Results: ${sports[job.sport]?.label || job.sport}`;
   renderStats(job.summary);
   const box = $("videoBox");
   box.innerHTML = "";
-  const v = document.createElement("video");
-  v.controls = true;
-  v.src = await fetchBlobUrl(`/api/jobs/${job.id}/annotated.mp4`);
-  box.appendChild(v);
-  $("csvLink").href = await fetchBlobUrl(`/api/jobs/${job.id}/metrics.csv`);
-  $("csvLink").hidden = false;
-  renderReview(job);
+  await offer(job, "csvLink", "metrics.csv");
+  await offer(job, "jsonLink", "review.json");
+  const video = await offer(job, "mp4Link", "annotated.mp4");
+  if (video) {
+    const v = document.createElement("video");
+    v.controls = true;
+    v.src = video;
+    box.appendChild(v);
+  }
+  if (job.report) renderFootball(job);
+  else renderReview(job);
 }
-
 async function pollJob(id) {
   clearInterval(poll);
   const tick = async () => {

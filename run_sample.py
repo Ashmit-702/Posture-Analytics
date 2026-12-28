@@ -7,7 +7,8 @@ Usage:
   --review       basketball: find the shooter and the shots, review the form, write review.json
                  --person auto  whoever clearly makes the shooting motion, otherwise nobody
                  --person N     person N as numbered in <out_dir>/frames/people.jpg
-  without it     follow one person and record joint angles
+  --sport        basketball (same as --review), football (kicks and running) or athletics
+  without both   athletics: follow one person and record joint angles
                  --person auto  the largest, most central person on first sight
                  --person N     the Nth person in that ranking (1 = top)
 """
@@ -30,12 +31,16 @@ if __name__ == "__main__":
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--person", type=_person, default="auto")
     ap.add_argument("--review", action="store_true")
+    ap.add_argument("--sport", choices=["basketball", "football", "athletics"])
     ap.add_argument("--arm", choices=["auto", "L", "R"], default="auto")
     ap.add_argument("--profile", choices=["auto", "jump_shot", "free_throw", "layup"], default="auto")
     a = ap.parse_args()
     res = analyse(a.src, a.out_dir, device=a.device, person=a.person, review=a.review, arm=a.arm, profile=a.profile,
-                  log=lambda m: print(m, flush=True))
-    if res["review"]:
+                  sport=a.sport, log=lambda m: print(m, flush=True))
+    if res["review"] and res["review"]["sport"] == "football":
+        c = res["review"]["conclusion"]
+        print(f"{c['rating']}: {c['text']}")
+    elif res["review"]:
         r = res["review"]
         for it in r["issues"]:
             result = (f"possible issue in {it['count']} of {it['assessed_shots']} judged shots" if it["count"] else

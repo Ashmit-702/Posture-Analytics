@@ -17,7 +17,9 @@ Endpoints
   GET  /api/sports
   POST /api/analyze?sport=<key>&person=<auto|N>&name=<file name>   body = raw video bytes
        basketball only, optional: &arm=<auto|left|right>&profile=<auto|jump_shot|free_throw|layup>
-  GET  /api/jobs/<id>                 status, log lines, summary
+  GET  /api/jobs/<id>                 status, sport, log lines, summary,
+                                      review (basketball report) or report (other sports), files
+  Result files are served once the job is done.
   GET  /api/jobs/<id>/annotated.mp4
   GET  /api/jobs/<id>/metrics.csv
   GET  /api/jobs/<id>/review.json
@@ -47,11 +49,12 @@ ORIGINS = {o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "http://localhos
 MAX_UPLOAD = 300 * 1024 * 1024
 JOBS, JOBS_LOCK = {}, threading.Lock()
 GPU_LOCK = threading.Lock()  # one pipeline at a time
+RESULT_FILES = ("annotated.mp4", "metrics.csv", "review.json")
 
 
 def _clean_name(name):
-    name = Path(name).name or "upload.mp4"
-    return re.sub(r"[^A-Za-z0-9._-]", "_", name)[:120]
+    name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(name).name).lstrip(".")
+    return name[-120:] or "upload.mp4"       # the end is kept, so the extension survives
 
 
 def run_job(job_id, src, job_dir, sport, person, arm="auto", profile="auto"):
@@ -62,8 +65,8 @@ def run_job(job_id, src, job_dir, sport, person, arm="auto", profile="auto"):
         try:
             job["summary"], review = run_pipeline(src, job_dir, sport, person,
                                                   log=lambda m: job["log"].append(m), arm=arm, profile=profile)
-            if review:
-                job["review"] = review
+            if review:     # "review" keeps its basketball meaning, so old clients never get another schema
+                job["review" if sport == "basketball" else "report"] = review
             job["status"] = "done"
             job["log"].append("done")
         except Exception as e:
@@ -121,11 +124,15 @@ class Handler(BaseHTTPRequestHandler):
             job = JOBS.get(m.group(1))
             if not job:
                 return self._send(404, {"error": "unknown job"})
-            return self._send(200, {k: job.get(k) for k in ("status", "sport", "person", "filename", "log", "summary", "review")})
+            body = {k: job.get(k) for k in ("status", "sport", "person", "filename", "log", "summary", "review", "report")}
+            out = JOBS_DIR / m.group(1)
+            body["files"] = [f for f in RESULT_FILES if job["status"] == "done" and (out / f).is_file()]
+            return self._send(200, body)
         m = re.fullmatch(r"/api/jobs/([a-f0-9]{32})/(annotated\.mp4|metrics\.csv|review\.json)", url.path)
         if m:
             path = JOBS_DIR / m.group(1) / m.group(2)
-            if not path.exists():
+            job = JOBS.get(m.group(1))      # unknown after a restart: what is on disk is served
+            if (job and job["status"] != "done") or not path.is_file():
                 return self._send(404, {"error": "not ready"})
             ctype = {".mp4": "video/mp4", ".csv": "text/csv", ".json": "application/json"}[path.suffix]
             return self._send(200, path.read_bytes(), ctype)
@@ -164,7 +171,8 @@ class Handler(BaseHTTPRequestHandler):
         job_id = uuid.uuid4().hex
         job_dir = JOBS_DIR / job_id
         job_dir.mkdir()
-        src = job_dir / name
+        src = job_dir / "input" / name     # an upload called annotated.mp4 must not collide with the output
+        src.parent.mkdir()
         with open(src, "wb") as f:
             remaining = length
             while remaining:
@@ -175,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
                 remaining -= len(chunk)
         with JOBS_LOCK:
             JOBS[job_id] = {"status": "queued", "sport": sport, "person": person_raw, "filename": name,
-                            "log": [], "summary": None, "review": None}
+                            "log": [], "summary": None, "review": None, "report": None}
         threading.Thread(target=run_job, args=(job_id, src, job_dir, sport, person_raw, arm, profile), daemon=True).start()
         self._send(202, {"job_id": job_id})
 

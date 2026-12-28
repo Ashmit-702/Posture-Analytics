@@ -1,7 +1,10 @@
-"""Entry point for one clip.
+"""Entry point for one clip. The sport chooses the analysis, nothing else does.
 
-review=True   basketball: shooter, shots, phases, measurements, form rules (pipeline/basketball.py)
-review=False  other sports: follow one person and record joint angles, no form rules
+basketball   shooter, shots, phases, measurements, form rules   (pipeline/basketball.py)
+football     player, kicks, running                             (pipeline/football.py)
+athletics    follow one person and record joint angles          (here)
+
+Older callers that pass only review=True/False still work: basketball / athletics.
 """
 import csv
 import time
@@ -9,25 +12,36 @@ from pathlib import Path
 
 import cv2
 
-from analysis.metrics import CSV_JOINTS, frame_metrics, is_valid, joints_ok, shot_metrics, shooting_arm
+from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok
 from pipeline.annotate import render_frame
 from pipeline.basketball import analyse_basketball
+from pipeline.football import analyse_football
 from pipeline.person_lock import PersonLock
 from pipeline.pose_rtmw import build_model, detect_people
 
 PROGRESS_EVERY = 30
+SPORTS = ("basketball", "football", "athletics")
+ANGLES = ("knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean")
+VALID_JOINTS = (5, 6, 11, 12, 13, 14, 15, 16)   # trunk and both legs
 
 
-def analyse(src, out_dir, device="cuda", person="auto", review=False, log=print, arm="auto", profile="auto", model=None):
-    """Pass an already loaded `model` to skip loading it again."""
+def analyse(src, out_dir, device="cuda", person="auto", review=False, log=print, arm="auto", profile="auto", model=None,
+            sport=None):
+    """Pass an already loaded `model` to skip loading it again. arm and profile are basketball only."""
+    sport = sport or ("basketball" if review else "athletics")
+    if sport not in SPORTS:
+        raise ValueError(f"unknown sport: {sport}")
     if model is None:
         model = build_model(device=device)
-    if review:
+    (Path(out_dir) / "review.json").unlink(missing_ok=True)    # never serve an earlier run's report
+    if sport == "basketball":
         return analyse_basketball(src, out_dir, model, person=person, arm=arm, profile=profile, log=log)
-    return _track_only(Path(src), Path(out_dir), model, person, log)
+    if sport == "football":
+        return analyse_football(src, out_dir, model, person=person, log=log)
+    return _track_only(Path(src), Path(out_dir), model, person, sport, log)
 
 
-def _track_only(src, out_dir, model, person, log):
+def _track_only(src, out_dir, model, person, sport, log):
     (out_dir / "frames").mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     cap = cv2.VideoCapture(str(src))
@@ -58,9 +72,8 @@ def _track_only(src, out_dir, model, person, log):
     else:
         log(f"no person lock (requested: {person}) - nothing to measure")
 
-    side = shooting_arm([info[i]["kp"] for i in locked]) if locked else None
-    valid = {i: is_valid(info[i]["kp"], info[i]["sc"], side, w, h) for i in locked}
-    metrics = {i: {**frame_metrics(info[i]["kp"]), **shot_metrics(info[i]["kp"], side)} for i in locked}
+    valid = {i: joints_ok(info[i]["kp"], info[i]["sc"], VALID_JOINTS, w, h) for i in locked}
+    metrics = {i: frame_metrics(info[i]["kp"]) for i in locked}
     log(f"{sum(valid.values())}/{len(locked)} locked frames pass confidence/in-frame check")
 
     # ---- pass 2: annotated video ----
@@ -70,23 +83,23 @@ def _track_only(src, out_dir, model, person, log):
         ok, fr = cap.read()
         if not ok:
             break
-        vw.write(render_frame(fr, r["kp"], r["sc"], r["others"], idx, fps, metrics.get(idx), side))
+        vw.write(render_frame(fr, r["kp"], r["sc"], r["others"], idx, fps, metrics.get(idx), None))
     cap.release()
     vw.release()
 
-    _write_csv(out_dir, info, metrics, valid, w, h)
+    _write_csv(out_dir, sport, info, metrics, valid, w, h)
     log(f"{n} frames in {time.time() - t0:.1f} s")
     return {"frames": n, "locked": len(locked), "review": None, "codec": "mp4v"}
 
 
-def _write_csv(out_dir, info, metrics, valid, w, h):
-    keys = ["frame", "locked", "valid", "knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean", "wrist_L", "wrist_R"]
+def _write_csv(out_dir, sport, info, metrics, valid, w, h):
+    keys = ["frame", "locked", "valid", *ANGLES, "sport"]
     with open(out_dir / "metrics.csv", "w", newline="") as f:
         wr = csv.DictWriter(f, fieldnames=keys)
         wr.writeheader()
         for i, r in enumerate(info):
-            row = {"frame": i, "locked": int(r["kp"] is not None), "valid": int(valid.get(i, False))}
+            row = {"frame": i, "locked": int(r["kp"] is not None), "valid": int(valid.get(i, False)), "sport": sport}
             if i in metrics:  # a value is left blank when its own joints are unreliable
-                row.update({k: round(metrics[i][k], 2) for k in keys[3:]
+                row.update({k: round(metrics[i][k], 2) for k in ANGLES
                             if joints_ok(r["kp"], r["sc"], CSV_JOINTS[k], w, h)})
             wr.writerow(row)

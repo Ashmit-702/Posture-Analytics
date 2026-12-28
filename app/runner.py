@@ -33,7 +33,8 @@ SPORTS = {
     },
     "football": {
         "label": "Football",
-        "focus": "Kicking leg: knee and hip extension through the strike",
+        "focus": "Finds kicks (kicking leg, phases, estimated strike) and running; measured, not judged. "
+                 "Film from the side. The ball is not tracked.",
         "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean"],
         "review": False,
     },
@@ -119,7 +120,7 @@ def run_pipeline(src, job_dir, sport, person="auto", log=print, device="cuda", a
     src, job_dir = Path(src).resolve(), Path(job_dir).resolve()
     log(f"sport={SPORTS[sport]['label']} input={src.name} person={person}")
     done = _run_in_worker({"src": str(src), "out": str(job_dir), "device": device,
-                           "person": person if person == "auto" else int(person), "review": SPORTS[sport]["review"],
+                           "person": person if person == "auto" else int(person), "review": SPORTS[sport]["review"], "sport": sport,
                            "arm": ARMS[arm], "profile": profile}, log)
     if done["codec"] != "h264":
         log("re-encoding annotated video to H.264 for browser playback")

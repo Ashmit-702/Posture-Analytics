@@ -113,24 +113,30 @@ def wait_for_job(job_id, log_box):
         time.sleep(POLL_SECONDS)
 
 
+def optional_file(path):
+    """The file's bytes, or None when the server does not have it."""
+    try:
+        return api("GET", path).content
+    except ApiError as e:
+        if e.status == 404 and e.detail in ("not ready", "not found"):
+            return None
+        raise
+
+
 def download_results(job_id, sport, job):
     base = f"/api/jobs/{job_id}"
-    review = job["review"]
-    images = {}
-    wanted = [f["image"] for f in (review or {}).get("wrong_frames", []) + (review or {}).get("correct_frames", [])]
-    if (review or {}).get("people_image"):
-        wanted.append(review["people_image"])
-    for name in wanted:
-        images[name] = api("GET", f"{base}/{name}").content
-    try:
-        csv_bytes = api("GET", f"{base}/metrics.csv").content
-    except ApiError as e:
-        if e.detail != "not ready":
-            raise
-        csv_bytes = b""
-    return {"sport": sport, "summary": job["summary"], "review": review, "images": images,
-            "video": api("GET", f"{base}/annotated.mp4").content, "csv_bytes": csv_bytes}
-
+    review = job.get("review")           # basketball
+    report = job.get("report")           # other sports with a report
+    data = review or report or {}
+    wanted = [f["image"] for f in data.get("wrong_frames", []) + data.get("correct_frames", []) + data.get("kicks", [])
+              if f.get("image")]
+    if data.get("people_image"):
+        wanted.append(data["people_image"])
+    images = {name: optional_file(f"{base}/{name}") for name in wanted}
+    return {"sport": sport, "summary": job["summary"], "review": review, "report": report, "images": images,
+            "name": os.path.splitext(job.get("filename") or "clip")[0],
+            "video": optional_file(f"{base}/annotated.mp4"), "csv_bytes": optional_file(f"{base}/metrics.csv"),
+            "review_bytes": optional_file(f"{base}/review.json")}
 
 def finish_pending_job():
     """Follow the submitted job to the end. Survives reruns, so a clip is never sent twice."""
@@ -190,6 +196,73 @@ def show_shot(shot):
             st.markdown("\n".join(missing))
 
 
+def show_video(job, caption):
+    st.subheader("Annotated video")
+    if job["video"] is None:
+        st.warning("The server has no annotated video for this job.")
+        return
+    st.caption(caption)
+    st.video(job["video"], format="video/mp4")
+
+
+def show_downloads(job):
+    """A button only for each file that exists."""
+    files = [("metrics.csv", job["csv_bytes"], "text/csv"), ("review.json", job["review_bytes"], "application/json"),
+             ("annotated.mp4", job["video"], "video/mp4")]
+    files = [f for f in files if f[1] is not None]
+    if files:
+        for column, (name, data, mime) in zip(st.columns(len(files)), files):
+            column.download_button(f"Download {name}", data, file_name=f"{job['name']}_{name}", mime=mime)
+
+
+def show_measurements(measurements):
+    done = [m for m in measurements.values() if m["value"] is not None]
+    if done:
+        st.table([{"Measurement": m["name"], "Value": f"{m['value']} {m['unit']}"} for m in done])
+    missing = [f"- {m['name']}: {m['reason']}" for m in measurements.values() if m["value"] is None]
+    if missing:
+        st.write("**Not measured**")
+        st.markdown("\n".join(missing))
+
+
+def show_football(job):
+    r, images = job["report"], job["images"]
+    c = r["conclusion"]
+    (st.info if r["result"] == "analysed" else st.warning)(f"**{c['rating']}.** {c['text']}")
+    cols = st.columns(3)
+    cols[0].metric("Kick-like swings", len(r["kicks"]))
+    cols[1].metric("Running steps", r["running"]["steps"] if r["running"] else "none found")
+    cols[2].metric("Player", f"person {r['player']['person']}" if r["player"]["person"] else "not identified",
+                   help=r["player"]["reason"])
+    if r["people_image"] and images.get(r["people_image"]) and (len(r["people"]) > 1 or not r["player"]["person"]):
+        with st.expander("People in the clip", expanded=not r["player"]["person"]):
+            st.image(images[r["people_image"]])
+            st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
+    show_video(job, "Yellow box = the followed player. The strike moment is estimated; the ball is not tracked.")
+    show_downloads(job)
+    if r["video_quality"]:
+        with st.expander("Video quality"):
+            for f in r["video_quality"]:
+                st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
+    for k in r["kicks"]:
+        flag = "" if k["status"] == "detected" else " · UNCERTAIN"
+        with st.expander(f"Kick {k['number']} · {k['kicking_leg']} leg · strike about {k['strike_seconds']} s{flag}",
+                         expanded=k["number"] == 1):
+            st.caption(f"Detection confidence {100 * k['confidence']:.0f}%. Ball contact is not confirmed.")
+            if k["image"] and images.get(k["image"]):
+                st.image(images[k["image"]])
+            st.table([{"Phase": p["name"], "From (s)": p["start_seconds"], "To (s)": p["end_seconds"]} for p in k["phases"]])
+            show_measurements(k["measurements"])
+    if r["running"]:
+        run = r["running"]
+        st.subheader(f"Running, {run['start_seconds']}–{run['end_seconds']} s")
+        show_measurements(run["measurements"])
+    with st.expander("What this analysis can and cannot measure"):
+        st.markdown("**Supported**\n" + "\n".join(f"- {x}" for x in r["supported"]))
+        st.markdown("**Not supported**\n" + "\n".join(f"- {x}" for x in r["unsupported"]))
+    st.caption(r["disclaimer"])
+
+
 def show_basketball(job):
     r, images = job["review"], job["images"]
     who, c, q = r["shooter"], r["conclusion"], r["video_quality"]
@@ -208,10 +281,8 @@ def show_basketball(job):
             st.image(images[r["people_image"]])
             st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
 
-    st.subheader("Annotated video")
-    st.caption("Yellow box = the shooter. The bar at the bottom shows the shots and phases; red = estimated release.")
-    st.video(job["video"], format="video/mp4")
-    st.download_button("Download metrics.csv", job["csv_bytes"], file_name="metrics.csv", mime="text/csv")
+    show_video(job, "Yellow box = the shooter. The bar at the bottom shows the shots and phases; red = estimated release.")
+    show_downloads(job)
 
     if q["findings"]:
         with st.expander(f"Video quality: {q['rating']}", expanded=q["rating"] == "unsuitable"):
@@ -254,6 +325,8 @@ def show_results(job):
     st.subheader(f"Results: {st.session_state['sports'][job['sport']]['label']}")
     if r:
         return show_basketball(job)
+    if job["report"]:
+        return show_football(job)
     c1, c2, c3 = st.columns(3)
     c1.metric("Frames", s["frames_total"])
     c2.metric("Target followed in", f"{s['frames_locked']} frames")
@@ -267,11 +340,8 @@ def show_results(job):
                       help=f"min {stt['min']:.0f}° · max {stt['max']:.0f}°")
             st.progress(min(1.0, max(0.0, (stt["mean"] - lo) / (hi - lo))))
 
-    st.subheader("Annotated video")
-    st.caption("Yellow box = the followed person. Other people are dimmed. Red = posture at fault, green = target.")
-    st.video(job["video"], format="video/mp4")
-    st.download_button("Download metrics.csv", job["csv_bytes"], file_name="metrics.csv", mime="text/csv")
-
+    show_video(job, "Yellow box = the followed person. Other people are dimmed. Angles are measured, not judged.")
+    show_downloads(job)
 
 
 st.set_page_config(page_title="Sport Tracker", page_icon="🏃", layout="wide")
@@ -291,11 +361,13 @@ with st.sidebar:
     st.caption("Pose tracking · RTMW whole-body")
     sport = st.radio("Sport", list(SPORTS), format_func=lambda k: SPORTS[k]["label"])
     st.info(SPORTS[sport]["focus"])
-    form = SPORTS[sport]["review"]
+    form = SPORTS[sport]["review"]       # basketball form review
     person = st.number_input(
         "Person to follow", min_value=0, max_value=30, value=0,
         help="0 = automatic: whoever makes the shooting motion. If that is not clear, nobody is analysed and "
              "the result shows numbered people to choose from." if form else
+        "0 = automatic: whoever clearly kicks or runs. If that is not clear, nobody is analysed and the result "
+        "shows numbered people to choose from." if sport == "football" else
              "0 = automatic: the largest, most central person on first sight. "
              "1, 2, … = the Nth person in that ranking, when several people are in the clip.")
     arm = st.selectbox("Shooting arm", ["auto", "right", "left"]) if form else "auto"

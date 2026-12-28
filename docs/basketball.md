@@ -110,7 +110,7 @@ What a client must know, because it could not be kept:
 - A clip can finish without a verdict. Read `status`.
 - `metrics.csv` has extra columns at the end.
 
-Football and athletics are unchanged, and their poses are computed one person at a time. Basketball computes all people of a frame together, which is faster in crowds. On a GPU this changes raw scores by about 0.002 and can move a joint by a pixel, rarely more.
+Football has its own analysis and report (docs/football.md). Athletics computes poses one person at a time. Basketball and football compute all people of a frame together, which is faster in crowds. On a GPU this changes raw scores by about 0.002 and can move a joint by a pixel, rarely more.
 
 ## GPU
 

@@ -170,6 +170,8 @@ def render_frame(img, kp, sc, others, idx, fps, m, side):
             lines.append(f"Shooting arm: {'right' if side == 'R' else 'left'}")
             lines.append(f"Elbow {m['elbow_angle']:.0f} deg   Wrist {m['wrist_flex']:.0f} deg")
             lines.append(f"Knee bend {m['knee_flex']:.0f} deg")
+        if not side and "knee_L" in m:
+            lines.append(f"Knee angle L {m['knee_L']:.0f}   R {m['knee_R']:.0f} deg")
         lines.append(f"Body lean {m['trunk_lean']:.0f} deg")
     hud(img, lines)
     return img

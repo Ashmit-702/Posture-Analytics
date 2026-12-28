@@ -33,7 +33,7 @@ PROGRESS_EVERY = 30
 SELECTED = ("identified", "manual", "only_person")
 EVENT_TEXT = {"dip": "KNEE DIP", "set_point": "SET POINT", "release": "RELEASE (estimated)", "landing": "LANDING"}
 CSV_KEYS = ["frame", "locked", "valid", "knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean", "wrist_L", "wrist_R",
-            "seconds", "elbow_L", "elbow_R", "shot", "phase"]
+            "seconds", "elbow_L", "elbow_R", "shot", "phase", "sport"]
 
 
 def track_clip(src, model, log):
@@ -178,7 +178,7 @@ def _write_csv(out_dir, n, fps, poses, frames):
         wr = csv.DictWriter(f, fieldnames=CSV_KEYS)
         wr.writeheader()
         for i in range(n):
-            row = {"frame": i, "seconds": round(i / fps, 3), "locked": int(i in poses), "valid": 0}
+            row = {"frame": i, "seconds": round(i / fps, 3), "locked": int(i in poses), "valid": 0, "sport": "basketball"}
             if i in frames:
                 r = frames[i]
                 row.update(valid=int(r["valid"]), shot=r["shot"]["number"] if r["shot"] else "", phase=r["phase"],
@@ -319,7 +319,7 @@ def _review(src, clip, res, poses, frames, files):
     judged = sum(c["state"] in ("issue", "no_issue") for s in shots for c in s["checks"])
     possible = sum(c["state"] != "not_applicable" for s in shots for c in s["checks"])
     return {
-        "schema": 2, "clip": Path(src).name, "status": pick["status"],
+        "schema": 2, "sport": "basketball", "clip": Path(src).name, "status": pick["status"],
         "shooter": {"status": pick["status"], "confidence": pick["confidence"], "reason": pick["reason"],
                     "person": pick["group"][0].number if pick["group"] else None,
                     "seen_in_frames": len(poses), "coverage": round(len(poses) / clip["n"], 2)},
