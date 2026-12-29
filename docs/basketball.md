@@ -65,7 +65,7 @@ Joint angles from 2D pose are typically off by [4 to 7 degrees](https://pmc.ncbi
 ## Known limits
 
 - Every release is an estimate from arm motion; for layups and dunks it is marked uncertain. With the optional ball
-  model (see football.md) the release is taken from the ball when it is watched leaving the hand
+  model (below) the release is taken from the ball when it is watched leaving the hand
   (`confirmed_by_ball: true`). The detector often does not see the ball, and then nothing changes.
 - Angles are angles in the picture, not 3D joint angles. "Side" and "front" are accepted up to roughly 40 and 35 degrees off, which makes lean and bend look smaller.
 - A shot whose arm never opens beyond 125 degrees is not recognised as a shot.
@@ -75,6 +75,35 @@ Joint angles from 2D pose are typically off by [4 to 7 degrees](https://pmc.ncbi
 - A landing can be reported just before a cut although the feet are still in the air.
 - When the ball is held up long after the arm has stopped moving, the shot is reported where the arm moved, not where the ball leaves.
 - After a scene cut the shooter is recognised by clothing colour only. People in similar clothes can be confused, also when you choose the person yourself.
+
+## Optional ball model
+
+Put an 80-class YOLOX ONNX file at `models/ball.onnx` (or set `POSTURE_BALL_MODEL`). Tried with
+[`yolox_s.onnx`](https://github.com/Megvii-BaseDetection/YOLOX/releases/tag/0.1.1rc0) (Apache-2.0, 34 MB,
+SHA256 `C5C2D13E59AE883E6AF3B45DAEA64AF4833A4951C92D116EC270D9DDBE998063`). Check its licence terms for your use.
+The file is not in the repository. Without it releases, dribbles and ball speed stay estimates or empty.
+
+## Dribbling and defence (`mode=dribbling`, `mode=defence`)
+
+Separate from the shooting review, which is unchanged. The report is under `report` (schema
+`basketball-skill-1`), not `review`.
+
+- **Dribbling**: downward hand pushes below chest height in which the elbow straightens. At least four in a row
+  are needed, and movements made in the air are ignored, so a very short dribble is missed. Bounces, rate, rhythm,
+  hand travel and speed, switches between hands, knee bend, lean, and head-down share (side view) as a proxy for
+  court vision. It is `estimated` without the ball model; a pumping arm can still be counted. Alternating arm
+  swings while walking or running are left out, as are short pumps while the feet keep trading places; this can
+  also drop a moving dribble. With the model a dribble is `uncertain` when no ball is seen at the hand. Also with it,
+  pushes and crossovers (front or angled view) are checked against the ball and each confirmed push gets the
+  frame of the ball's lowest point.
+- **Defence**: stance episodes (knee bend, width, hands up), slides and direction changes (front or angled view),
+  and a reaction time after an opponent's one-handed release when one is seen. A stance needs both feet at about
+  the same level and, seen from the front, hands held apart; from the side it is `uncertain`, because holding a
+  ball cannot be ruled out. Hands down below the knees (a sprint start) are not a stance. Both knees must be bent
+  when seen from the front or an angle, and someone walking or running is not in a stance.
+
+Tactical analysis is **not** implemented: it needs court calibration and team identification. Neither mode is
+validated on labelled footage.
 
 ## Validation
 
@@ -112,7 +141,7 @@ What a client must know, because it could not be kept:
 - A clip can finish without a verdict. Read `status`.
 - `metrics.csv` has extra columns at the end.
 
-Football has its own analysis and report (docs/football.md). Athletics computes poses one person at a time. Basketball and football compute all people of a frame together, which is faster in crowds. On a GPU this changes raw scores by about 0.002 and can move a joint by a pixel, rarely more.
+Handball is described in docs/handball.md; football was archived (archive/football). Athletics running computes poses one person at a time. Basketball, handball and the athletics jumps and throws compute all people of a frame together, which is faster in crowds. On a GPU this changes raw scores by about 0.002 and can move a joint by a pixel, rarely more.
 
 ## GPU
 

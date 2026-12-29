@@ -48,7 +48,7 @@ def poses_for_boxes(model, frame, boxes, batch=True):
 def detect_people(model, frame):
     """(keypoints[N,133,2], scores[N,133]) for real people only; N may be 0.
 
-    One inference per person: football and athletics measurements must not depend on batching.
+    One inference per person: athletics measurements must not depend on batching.
     """
     kpts, scores = poses_for_boxes(model, frame, model.det_model(frame), batch=False)
     keep = is_person(scores)

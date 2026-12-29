@@ -31,7 +31,8 @@ def main():
                 log("loading the pose models")
                 models[job["device"]] = build_model(device=job["device"], log=log)
             res = analyse(job["src"], job["out"], person=job["person"], review=job["review"], arm=job["arm"],
-                          profile=job["profile"], sport=job["sport"], model=models[job["device"]], log=log)
+                          profile=job["profile"], sport=job["sport"], mode=job.get("mode", "auto"), height=job.get("height"),
+                          model=models[job["device"]], log=log)
             send("done", codec=res["codec"])
         except Exception as e:      # report it and stay ready for the next job
             traceback.print_exc()

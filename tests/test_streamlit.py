@@ -6,15 +6,15 @@ from streamlit.testing.v1 import AppTest
 
 APP = str(pathlib.Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 
-FOOTBALL = {
-    "sport": "football", "result": "analysed", "status": "identified",
-    "conclusion": {"rating": "Measured only", "text": "Found 1 kick."},
-    "player": {"person": 1, "reason": "clearest kick"}, "people": [{"number": 1}], "people_image": None,
-    "kicks": [{"number": 1, "kicking_leg": "right", "status": "detected", "confidence": 0.9, "strike_seconds": 1.0,
-               "image": None, "phases": [{"name": "strike (estimated)", "start_seconds": 1.0, "end_seconds": 1.0}],
-               "measurements": {"a": {"name": "Knee", "value": 20, "unit": "deg", "reason": ""},
-                                "b": {"name": "Hip", "value": None, "unit": "deg", "reason": "hidden"}}}],
-    "running": None, "video_quality": [], "supported": ["kicks"], "unsupported": ["ball contact"], "disclaimer": "d",
+HANDBALL = {
+    "sport": "handball", "mode": "auto", "label": "Jump shot and shooting mechanics", "result": "analysed",
+    "status": "identified", "conclusion": {"rating": "Measured only", "text": "Found 1 moment."},
+    "player": {"person": 1, "reason": "clearest throw"}, "people": [{"number": 1}], "people_image": None,
+    "events": [{"number": 1, "label": "Jump shot", "status": "detected", "seconds": 1.0, "image": None,
+                "phases": [{"name": "release (estimated)", "start_seconds": 1.0, "end_seconds": 1.0}],
+                "measurements": {"a": {"name": "Elbow", "value": 150, "unit": "deg", "reason": ""},
+                                 "b": {"name": "Ball speed", "value": None, "unit": "m/s", "reason": "no ball model"}}}],
+    "summary": {}, "video_quality": [], "supported": ["throws"], "unsupported": ["goal"], "disclaimer": "d",
 }
 
 
@@ -23,7 +23,7 @@ def page(sport, **job):
     at.secrets["APP_PASSWORD"] = "x"
     at.session_state["authed"] = True
     at.session_state["sports"] = {k: {"label": k.title(), "focus": "f", "review": k == "basketball"}
-                                  for k in ("basketball", "football", "athletics")}
+                                  for k in ("basketball", "athletics", "handball")}
     base = {"sport": sport, "name": "clip", "images": {}, "review": None, "report": None, "video": b"v",
             "csv_bytes": b"c", "review_bytes": None,
             "summary": {"frames_total": 1, "frames_locked": 1, "frames_lost": 0, "metrics": {}}}
@@ -37,12 +37,12 @@ def buttons(at):
     return [b.proto.label for b in at.get("download_button")]
 
 
-def test_football_report_has_all_downloads_and_no_basketball_text():
-    at = page("football", report=FOOTBALL, review_bytes=b"{}")
+def test_handball_report_has_all_downloads_and_no_basketball_options():
+    at = page("handball", report=HANDBALL, review_bytes=b"{}")
     assert buttons(at) == ["Download metrics.csv", "Download review.json", "Download annotated.mp4"]
     words = " ".join(str(e.value) for kind in (at.markdown, at.info, at.subheader, at.caption) for e in kind).lower()
-    assert "shooting" not in words and "wrist" not in words
-    at.sidebar.radio[0].set_value("football").run()     # no basketball options for football
+    assert "wrist" not in words
+    at.sidebar.radio[0].set_value("handball").run()     # no basketball options for handball
     assert [s.label for s in at.sidebar.selectbox] == []
 
 

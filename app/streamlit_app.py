@@ -128,7 +128,7 @@ def download_results(job_id, sport, job):
     review = job.get("review")           # basketball
     report = job.get("report")           # other sports with a report
     data = review or report or {}
-    wanted = [f["image"] for f in data.get("wrong_frames", []) + data.get("correct_frames", []) + data.get("kicks", [])
+    wanted = [f["image"] for f in data.get("wrong_frames", []) + data.get("correct_frames", []) + data.get("events", [])
               if f.get("image")]
     if data.get("people_image"):
         wanted.append(data["people_image"])
@@ -225,39 +225,35 @@ def show_measurements(measurements):
         st.markdown("\n".join(missing))
 
 
-def show_football(job):
+def show_events(job):
     r, images = job["report"], job["images"]
     c = r["conclusion"]
     (st.info if r["result"] == "analysed" else st.warning)(f"**{c['rating']}.** {c['text']}")
     cols = st.columns(3)
-    cols[0].metric("Kick-like swings", len(r["kicks"]))
-    cols[1].metric("Running steps", r["running"]["steps"] if r["running"] else "none found")
-    cols[2].metric("Player", f"person {r['player']['person']}" if r["player"]["person"] else "not identified",
+    cols[0].metric("Mode", r["label"])
+    cols[1].metric("Moments found", len(r["events"]))
+    cols[2].metric("Athlete", f"person {r['player']['person']}" if r["player"]["person"] else "not identified",
                    help=r["player"]["reason"])
     if r["people_image"] and images.get(r["people_image"]) and (len(r["people"]) > 1 or not r["player"]["person"]):
         with st.expander("People in the clip", expanded=not r["player"]["person"]):
             st.image(images[r["people_image"]])
             st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
-    show_video(job, "Yellow box = the followed player. The strike moment is estimated; ball contact is not confirmed.")
+    show_video(job, "Yellow box = the followed athlete. Releases and take-offs are estimates. Measured, not judged.")
     show_downloads(job)
-    if r["video_quality"]:
-        with st.expander("Video quality"):
-            for f in r["video_quality"]:
-                st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
-    for k in r["kicks"]:
-        flag = "" if k["status"] == "detected" else " · UNCERTAIN"
-        with st.expander(f"Kick {k['number']} · {k['kicking_leg']} leg · strike about {k['strike_seconds']} s{flag}",
-                         expanded=k["number"] == 1):
-            st.caption(f"Detection confidence {100 * k['confidence']:.0f}%. Ball contact is not confirmed. "
-                       + k.get("ball", {}).get("text", ""))
-            if k["image"] and images.get(k["image"]):
-                st.image(images[k["image"]])
-            st.table([{"Phase": p["name"], "From (s)": p["start_seconds"], "To (s)": p["end_seconds"]} for p in k["phases"]])
-            show_measurements(k["measurements"])
-    if r["running"]:
-        run = r["running"]
-        st.subheader(f"Running, {run['start_seconds']}–{run['end_seconds']} s")
-        show_measurements(run["measurements"])
+    for f in r["video_quality"]:
+        st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
+    if r["summary"]:
+        st.subheader("Whole clip")
+        show_measurements(r["summary"])
+    for e in r["events"]:
+        with st.expander(f"{e['number']}. {e['label']} · {e['seconds']} s · {e['status']}", expanded=e["number"] == 1):
+            if e.get("note"):
+                st.caption(f"Why {e['status']}: {e['note']}.")
+            if e["image"] and images.get(e["image"]):
+                st.image(images[e["image"]])
+            if e["phases"]:
+                st.table([{"Phase": p["name"], "From (s)": p["start_seconds"], "To (s)": p["end_seconds"]} for p in e["phases"]])
+            show_measurements(e["measurements"])
     with st.expander("What this analysis can and cannot measure"):
         st.markdown("**Supported**\n" + "\n".join(f"- {x}" for x in r["supported"]))
         st.markdown("**Not supported**\n" + "\n".join(f"- {x}" for x in r["unsupported"]))
@@ -277,6 +273,13 @@ def show_athletics(job):
         st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
     st.subheader(f"Running, {run['start_seconds']}–{run['end_seconds']} s")
     show_measurements(run["measurements"])
+    sprint = r.get("sprint")
+    if sprint:
+        st.subheader("Sprint")
+        show_measurements(sprint["measurements"])
+        for p in sprint["phases"]:
+            with st.expander(f"{p['name']} · {p['start_seconds']}–{p['end_seconds']} s"):
+                show_measurements(p["measurements"])
     with st.expander("What this analysis can and cannot measure"):
         st.markdown("**Supported**\n" + "\n".join(f"- {x}" for x in r["supported"]))
         st.markdown("**Not supported**\n" + "\n".join(f"- {x}" for x in r["unsupported"]))
@@ -346,7 +349,7 @@ def show_results(job):
     if r:
         return show_basketball(job)
     if job["report"]:
-        return show_athletics(job) if job["report"]["sport"] == "athletics" else show_football(job)
+        return show_events(job) if "events" in job["report"] else show_athletics(job)
     c1, c2, c3 = st.columns(3)
     c1.metric("Frames", s["frames_total"])
     c2.metric("Target followed in", f"{s['frames_locked']} frames")
@@ -381,18 +384,22 @@ with st.sidebar:
     st.caption("Pose tracking · RTMW whole-body")
     sport = st.radio("Sport", list(SPORTS), format_func=lambda k: SPORTS[k]["label"])
     st.info(SPORTS[sport]["focus"])
-    form = SPORTS[sport]["review"]       # basketball form review
+    modes = SPORTS[sport].get("modes", {})
+    mode = st.selectbox("What to analyse", list(modes), format_func=modes.get, key=f"mode_{sport}") if modes else "auto"
+    form = SPORTS[sport]["review"] and mode == "auto"       # basketball form review
     person = st.number_input(
         "Person to follow", min_value=0, max_value=30, value=0,
         help="0 = automatic: whoever makes the shooting motion. If that is not clear, nobody is analysed and "
              "the result shows numbered people to choose from." if form else
-        "0 = automatic: whoever clearly kicks or runs. If that is not clear, nobody is analysed and the result "
-        "shows numbered people to choose from." if sport == "football" else
-             "0 = automatic: the largest, most central person on first sight. "
-             "1, 2, … = the Nth person in that ranking, when several people are in the clip.")
+             "0 = automatic: whoever runs, else the largest, most central person on first sight."
+             if sport == "athletics" and mode == "auto" else
+             "0 = automatic: whoever clearly makes the movement. If that is not clear, nobody is analysed and the "
+             "result shows numbered people to choose from.")
     arm = st.selectbox("Shooting arm", ["auto", "right", "left"]) if form else "auto"
     profile = st.selectbox("Kind of shot", ["auto", "jump_shot", "free_throw", "layup"],
                            format_func=lambda p: p.replace("_", " ")) if form else "auto"
+    height = st.number_input("Athlete height, cm (optional, 0 = unknown)", min_value=0, max_value=250, value=0,
+                             help="Recorded with the result. Metres need camera calibration.") if not SPORTS[sport]["review"] else 0
 
 st.header("Upload a clip")
 upload = st.file_uploader("Video (.mp4, .webm, .ogv)", type=["mp4", "webm", "ogv"])
@@ -404,7 +411,8 @@ if run and upload is not None:
         with st.spinner("Uploading…"):
             reply = api_json("POST", "/api/analyze",
                              params={"sport": sport, "person": "auto" if person == 0 else person,
-                                     "arm": arm, "profile": profile, "name": upload.name},
+                                     "arm": arm, "profile": profile, "name": upload.name, "mode": mode,
+                                     **({"height": height} if height >= 100 else {})},
                              data=upload.getvalue(),
                              headers={"Content-Type": "application/octet-stream"})
     except ApiError as e:

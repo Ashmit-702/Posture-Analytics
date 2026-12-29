@@ -12,7 +12,7 @@
   header { padding:18px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
   header h1 { font-size:18px; margin:0; }
   header span { color:var(--mute); font-size:13px; }
-  main { max-width:1200px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+  main { max-width:1200px; margin:0 auto; padding:24px; display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
   .card h2 { font-size:16px; margin:0 0 12px; }
   .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
@@ -54,6 +54,9 @@
   summary { cursor:pointer; }
   a { color:var(--accent); }
   .wide { overflow-x:auto; }
+  .wide img { max-width:100%; height:auto; }
+  .stat b, summary, td, li { overflow-wrap:anywhere; }
+  @media (max-width:500px) { main { padding:12px; } td, th { padding:4px; } }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -81,16 +84,18 @@
     <h2>Upload a video</h2>
     <div class="row">
       <label>Sport <select id="sport"></select></label>
+      <label>What to analyse <select id="mode"></select></label>
       <label>Person to follow
         <input id="person" type="number" min="0" max="30" value="0" style="width:110px">
       </label>
       <label class="form">Shooting arm <select id="arm"><option>auto</option><option>right</option><option>left</option></select></label>
       <label class="form">Kind of shot <select id="profile"><option value="auto">auto</option><option value="jump_shot">jump shot</option>
         <option value="free_throw">free throw</option><option value="layup">layup</option></select></label>
+      <label class="height">Athlete height, cm (optional, recorded only) <input id="height" type="number" min="100" max="250" style="width:110px"></label>
       <label>Video <input id="file" type="file" accept="video/mp4,video/webm,video/ogg"></label>
       <button id="run" type="button" disabled>Upload and analyse</button>
     </div>
-    <p class="hint">Every frame is processed. Person 0 = automatic. In basketball that is whoever clearly makes the shooting motion; if that is unclear, nobody is judged and you can choose from numbered people. In football it is whoever clearly kicks or runs. In athletics it is the largest, most central person on first sight.</p>
+    <p class="hint">Every frame is processed. Person 0 = automatic. In basketball that is whoever clearly makes the shooting motion; if that is unclear, nobody is judged and you can choose from numbered people. In athletics running it is whoever runs, else the largest, most central person on first sight. In the other modes it is whoever clearly makes the movement; if that is unclear you can choose from numbered people.</p>
     <p id="status" class="hint"></p>
     <pre id="log" hidden></pre>
   </section>
@@ -153,7 +158,9 @@ async function checkConnection() {
     showFormOptions();
     setConn(true, `Connected${h.auth ? " (token required)" : ""}. ${Object.keys(sports).length} sports available.`);
   } catch (e) {
-    setConn(false, "Cannot reach the compute server: " + e.message + ". Is server.py running and the port open?");
+    setConn(false, e.message.startsWith("401")
+      ? "The compute server needs an access token, or the one entered is wrong."
+      : "Cannot reach the compute server: " + e.message + ". Is server.py running and the port open?");
   }
   $("run").disabled = !$("file").files.length || !Object.keys(sports).length;
 }
@@ -261,21 +268,22 @@ function measureTable(ms) {
     + (missing.length ? `<p class="hint">Not measured</p><ul class="hint">${missing.map((m) => `<li>${esc(m.name)}: ${esc(m.reason)}</li>`).join("")}</ul>` : "");
 }
 
-function renderFootball(job) {
+function renderEvents(job) {
   const r = job.report, c = r.conclusion;
-  $("stats").innerHTML = [["Kick-like swings", r.kicks.length], ["Running steps", r.running ? r.running.steps : "none found"],
-    ["Player", r.player.person ? `person ${r.player.person}` : "not identified"]]
+  $("stats").innerHTML = [["Mode", r.label], ["Moments found", r.events.length],
+    ["Athlete", r.player.person ? `person ${r.player.person}` : "not identified"]]
     .map(([a, b]) => `<div class="stat"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("");
   const people = r.people_image && (r.people.length > 1 || !r.player.person)
     ? `<details ${r.player.person ? "" : "open"}><summary>People in the clip</summary><div class="wide"><img data-img="${esc(r.people_image)}" alt="numbered people"></div>
        <p class="hint">${esc(r.player.reason)} To analyse somebody else, enter their number under "Person to follow" and run again.</p></details>` : "";
-  const kicks = r.kicks.map((k) => `<details ${k.number === 1 ? "open" : ""}><summary><b>Kick ${k.number}</b> · ${esc(k.kicking_leg)} leg · strike about ${k.strike_seconds} s${k.status === "detected" ? "" : " · uncertain"}</summary>
-    ${k.image ? `<div class="shot"><img data-img="${esc(k.image)}" alt="estimated strike"></div>` : ""}
-    ${k.ball ? `<p class="hint">${esc(k.ball.text)}</p>` : ""}
-    <p class="hint">${k.phases.map((p) => `${esc(p.name)} ${p.start_seconds}–${p.end_seconds} s`).join(" · ")}</p>${measureTable(k.measurements)}</details>`).join("");
-  const run = r.running ? `<h2>Running, ${r.running.start_seconds}–${r.running.end_seconds} s</h2>${measureTable(r.running.measurements)}` : "";
+  const events = r.events.map((e) => `<details ${e.number === 1 ? "open" : ""}><summary><b>${e.number}. ${esc(e.label)}</b> · ${e.seconds} s · ${esc(e.status)}</summary>
+    ${e.note ? `<p class="hint">Why ${esc(e.status)}: ${esc(e.note)}.</p>` : ""}
+    ${e.image ? `<div class="shot"><img data-img="${esc(e.image)}" alt="moment ${e.number}"></div>` : ""}
+    <p class="hint">${e.phases.map((p) => `${esc(p.name)} ${p.start_seconds}–${p.end_seconds} s`).join(" · ")}</p>${measureTable(e.measurements)}</details>`).join("");
+  const summary = Object.keys(r.summary).length ? `<h2>Whole clip</h2>${measureTable(r.summary)}` : "";
   $("review").innerHTML = `<div class="card concl" style="margin-bottom:18px"><h2>${esc(c.rating)}</h2><p>${esc(c.text)}</p>
-      <p class="hint">${esc(r.disclaimer)}</p></div>${people}${kicks}${run}
+      <p class="hint">${esc(r.disclaimer)}</p></div>${people}
+    ${r.video_quality.map((f) => `<p class="hint">${esc(f.text)} ${esc(f.advice)}</p>`).join("")}${summary}${events}
     <details><summary>What this analysis cannot measure</summary><ul>${r.unsupported.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
   $("review").querySelectorAll("img[data-img]").forEach((img) => {
     fetchBlobUrl(`/api/jobs/${job.id}/${img.dataset.img}`).then((u) => (img.src = u)).catch(() => {});
@@ -288,6 +296,8 @@ function renderAthletics(job) {
       <p class="hint">${esc(r.player.reason)} ${esc(r.disclaimer)}</p></div>
     ${r.video_quality.map((f) => `<p class="hint">${esc(f.text)} ${esc(f.advice)}</p>`).join("")}
     <h2>Running, ${run.start_seconds}–${run.end_seconds} s</h2>${measureTable(run.measurements)}
+    ${r.sprint ? `<h2>Sprint</h2>${measureTable(r.sprint.measurements)}${r.sprint.phases.map((p) =>
+      `<details><summary><b>${esc(p.name)}</b> · ${p.start_seconds}–${p.end_seconds} s</summary>${measureTable(p.measurements)}</details>`).join("")}` : ""}
     <details><summary>What this analysis cannot measure</summary><ul>${r.unsupported.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
 }
 
@@ -321,7 +331,7 @@ async function loadJob(job) {
     v.src = video;
     box.appendChild(v);
   }
-  if (job.report) (job.report.sport === "athletics" ? renderAthletics : renderFootball)(job);
+  if (job.report) (job.report.events ? renderEvents : renderAthletics)(job);
   else renderReview(job);
 }
 async function pollJob(id) {
@@ -337,7 +347,12 @@ async function pollJob(id) {
         clearInterval(poll);
         $("status").textContent = "Done.";
         $("run").disabled = false;
-        await loadJob(j);
+        try {
+          await loadJob(j);
+        } catch (e) {
+          $("status").className = "err";
+          $("status").textContent = "The analysis finished, but the results could not be shown: " + e.message;
+        }
       } else if (j.status === "failed") {
         clearInterval(poll);
         $("status").className = "err";
@@ -358,8 +373,17 @@ async function pollJob(id) {
   poll = setInterval(tick, 1200);
 }
 
-const showFormOptions = () => document.querySelectorAll(".form").forEach((e) => (e.hidden = !sports[$("sport").value]?.review));
+const isShooting = () => sports[$("sport").value]?.review && $("mode").value === "auto";
+function showModeOptions() {
+  document.querySelectorAll(".form").forEach((e) => (e.hidden = !isShooting()));
+  document.querySelectorAll(".height").forEach((e) => (e.hidden = !!sports[$("sport").value]?.review));
+}
+function showFormOptions() {
+  $("mode").innerHTML = Object.entries(sports[$("sport").value]?.modes || {}).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+  showModeOptions();
+}
 $("sport").onchange = showFormOptions;
+$("mode").onchange = showModeOptions;
 $("check").onclick = checkConnection;
 $("apiBase").value = settings().base;
 $("token").value = sessionStorage.getItem("apiToken") || "";
@@ -373,7 +397,9 @@ $("run").onclick = async () => {
   $("results").hidden = true;
   const person = Math.max(0, +$("person").value || 0) || "auto";
   const qs = new URLSearchParams({ sport: $("sport").value, person: String(person), name: f.name });
-  if (sports[$("sport").value]?.review) { qs.set("arm", $("arm").value); qs.set("profile", $("profile").value); }
+  if ($("mode").value && $("mode").value !== "auto") qs.set("mode", $("mode").value);
+  if (isShooting()) { qs.set("arm", $("arm").value); qs.set("profile", $("profile").value); }
+  if ($("height").value && !sports[$("sport").value]?.review) qs.set("height", $("height").value);
   try {
     const r = await api(`/api/analyze?${qs}`, { method: "POST", body: f, headers: { "Content-Type": "application/octet-stream" } });
     const { job_id } = await r.json();

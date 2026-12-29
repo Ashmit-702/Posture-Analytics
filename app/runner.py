@@ -27,24 +27,29 @@ _worker, _worker_lock = None, threading.Lock()
 SPORTS = {
     "basketball": {
         "label": "Basketball",
-        "focus": "Shooting form: finds the shooter and each shot, then checks what the camera view allows",
+        "focus": "Shooting form (finds the shooter and each shot), dribbling and ball control, or defensive stance",
         "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean", "wrist_L", "wrist_R"],
         "review": True,
-    },
-    "football": {
-        "label": "Football",
-        "focus": "Finds kicks (kicking leg, phases, estimated strike) and running; measured, not judged. "
-                 "Film from the side. The ball is not tracked.",
-        "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean"],
-        "review": False,
+        "modes": {"auto": "Shooting", "dribbling": "Dribbling and ball control", "defence": "Defensive stance and footwork"},
     },
     "athletics": {
         "label": "Athletics",
-        "focus": "Jump / sprint posture: trunk lean and leg joint angles",
+        "focus": "Sprint (running), long jump, high jump, javelin or discus; measured, not judged. Film from the side.",
         "metrics": ["knee_L", "knee_R", "trunk_lean"],
         "review": False,
+        "modes": {"auto": "Running / sprint", "long_jump": "Long jump", "high_jump": "High jump",
+                  "javelin": "Javelin", "discus": "Discus"},
+    },
+    "handball": {
+        "label": "Handball",
+        "focus": "Jump shot, goalkeeper, fast break, defence or passing; measured, not judged.",
+        "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean"],
+        "review": False,
+        "modes": {"auto": "Jump shot", "goalkeeper": "Goalkeeper", "fast_break": "Fast break",
+                  "defence": "Defence", "passing": "Passing"},
     },
 }
+HEIGHT_CM = (100.0, 250.0)
 
 
 def summarise(job_dir, sport):
@@ -115,13 +120,14 @@ def _run_in_worker(job, log):
         raise RuntimeError("the analysis process crashed: " + " | ".join(tail))
 
 
-def run_pipeline(src, job_dir, sport, person="auto", log=print, device="cuda", arm="auto", profile="auto"):
+def run_pipeline(src, job_dir, sport, person="auto", log=print, device="cuda", arm="auto", profile="auto",
+                 mode="auto", height=None):
     """Returns (summary, review_or_None). Raises RuntimeError on failure."""
     src, job_dir = Path(src).resolve(), Path(job_dir).resolve()
     log(f"sport={SPORTS[sport]['label']} input={src.name} person={person}")
     done = _run_in_worker({"src": str(src), "out": str(job_dir), "device": device,
                            "person": person if person == "auto" else int(person), "review": SPORTS[sport]["review"], "sport": sport,
-                           "arm": ARMS[arm], "profile": profile}, log)
+                           "arm": ARMS[arm], "profile": profile, "mode": mode, "height": height}, log)
     if done["codec"] != "h264":
         log("re-encoding annotated video to H.264 for browser playback")
         try:

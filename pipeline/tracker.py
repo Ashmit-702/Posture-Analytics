@@ -20,6 +20,10 @@ CUT_CORR = 0.60         # histogram correlation below this ...
 CUT_DIFF = 18.0         # ... with a mean grey change above this is a scene cut
 SMALL = (160, 90)
 FLOW_WIDTH = 320        # frame width used to measure camera movement
+FLIGHT_SPEED = 0.03     # box heights per frame: a track moving this fast ...
+FLIGHT_GAP = 6          # ... and lost at most this many frames ...
+FLIGHT_SHAPE = 0.8      # ... may continue as a box at least this wide for its height (a body in flight) ...
+FLIGHT_REACH = 0.45     # ... whose centre is this close to where it was heading, box heights
 
 
 def _centre(b):
@@ -163,6 +167,17 @@ class Tracker:
                 if cost[i, k] < limit:
                     idle[i].add(idx, np.asarray(boxes[free[k]], float), colours[free[k]] if use_colour else None)
                     out[free[k]] = idle[i]
+        # A body going over a bar or landing is wide and short, which the size check above refuses.
+        for j, b in enumerate(boxes):
+            if out[j] is not None or (b[2] - b[0]) < FLIGHT_SHAPE * (b[3] - b[1]):
+                continue
+            near = [(np.linalg.norm(_centre(b) - _centre(t.predict(idx))) / max(t.height, 1.0), t.id, t)
+                    for t in self.active if t.last < idx and idx - t.last <= FLIGHT_GAP
+                    and np.linalg.norm(t.velocity) >= FLIGHT_SPEED * t.height]
+            if near and min(near)[0] <= FLIGHT_REACH:
+                track = min(near)[2]
+                track.add(idx, np.asarray(b, float), None)
+                out[j] = track
         for j, b in enumerate(boxes):
             if out[j] is None:
                 out[j] = Track(len(self.tracks) + 1, self.scene, idx, np.asarray(b, float), colours[j])

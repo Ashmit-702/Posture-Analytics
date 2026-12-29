@@ -1,8 +1,9 @@
 """Athletics: whom to follow and what can be said about the running.
 
-Running is the only movement recognised. Jumps, throws, ground contact and flight are not
-detected, so nothing is reported about them. Tracking and video output are in pipeline/analyse.py.
+This is the running (sprint) analysis. Jumps and throws are separate modes (analysis/events.py).
+Tracking and video output are in pipeline/analyse.py.
 """
+from analysis import sprint
 from analysis.gait import find_running
 from analysis.signals import Body, split_at_jumps
 
@@ -12,11 +13,12 @@ SUPPORTED = [
     "running cadence, knee drive, swing knee bend and trunk lean (side or angled view)",
     "left/right differences (true side view only)",
     "per-frame knee, hip and trunk angles of the followed person (metrics.csv)",
+    "step and stride frequency; stride length, speed, acceleration and sprint phases (true side view)",
 ]
 UNSUPPORTED = [
-    "jumps and throws (take-off, flight and landing are not detected)",
-    "ground contact time, flight time and stride length",
-    "running speed (no calibration)",
+    "jumps and throws in this mode (choose the long jump, high jump, javelin or discus mode)",
+    "ground contact time and running flight time",
+    "speed or length in metres or m/s (needs camera calibration; a height is not enough)",
     "movement towards or away from the camera",
     "good/bad technique verdicts or scores (no validated limits)",
 ]
@@ -42,7 +44,7 @@ def find_runners(tracks, clip):
     return sorted(found, key=lambda x: -x[1]["steps"])
 
 
-def report(src_name, clip, poses, running, runners, chosen_by_running):
+def report(src_name, clip, poses, running, runners, chosen_by_running, height=None):
     """review.json of an athletics clip with running in it."""
     reason = ("This person shows the longest stretch of running." if chosen_by_running
               else "The followed person is the one selected by size and position.")
@@ -56,6 +58,7 @@ def report(src_name, clip, poses, running, runners, chosen_by_running):
         "player": {"reason": reason, "seen_in_frames": len(poses), "coverage": round(len(poses) / clip["n"], 2)},
         "runners_seen": len(runners), "fps": round(clip["fps"], 2), "total_frames": clip["n"],
         "scene_cuts": clip["cuts"], "running": running, "video_quality": findings,
+        "sprint": sprint.analyse(poses, clip, running),
         "conclusion": {"rating": "Measured only",
                        "text": f"Found {running['steps']} running steps. Measured, not judged."},
         "supported": SUPPORTED, "unsupported": UNSUPPORTED,

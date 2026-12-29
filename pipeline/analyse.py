@@ -1,8 +1,11 @@
 """Entry point for one clip. The sport chooses the analysis, nothing else does.
 
 basketball   shooter, shots, phases, measurements, form rules   (pipeline/basketball.py)
-football     player, kicks, running                             (pipeline/football.py)
+handball     shot, goalkeeper, fast break, defence, passing     (pipeline/events.py)
 athletics    follow one person, joint angles; running if seen   (here, pipeline/athletics.py)
+
+A mode other than "auto" (basketball dribbling and defence, athletics jumps and throws) also
+runs through pipeline/events.py.
 
 Older callers that pass only review=True/False still work: basketball / athletics.
 """
@@ -14,37 +17,41 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from analysis.events import MODES
 from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok
 from pipeline import athletics
 from pipeline.annotate import render_frame
 from pipeline.basketball import analyse_basketball
-from pipeline.football import analyse_football
+from pipeline.events import analyse_event_clip
 from pipeline.person_lock import PersonLock
 from pipeline.pose_rtmw import build_model, inference_device, is_person, poses_for_boxes
 from pipeline.tracker import SceneMonitor, Tracker, drop_duplicates, torso_colour
 from pipeline.video import constant_rate, video_fps
 
 PROGRESS_EVERY = 30
-SPORTS = ("basketball", "football", "athletics")
+SPORTS = ("basketball", "athletics", "handball")
 ANGLES = ("knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean")
 VALID_JOINTS = (5, 6, 11, 12, 13, 14, 15, 16)   # trunk and both legs
 
 
 def analyse(src, out_dir, device="cuda", person="auto", review=False, log=print, arm="auto", profile="auto", model=None,
-            sport=None):
-    """Pass an already loaded `model` to skip loading it again. arm and profile are basketball only."""
+            sport=None, mode="auto", height=None):
+    """Pass an already loaded `model` to skip loading it again. arm and profile are basketball shooting only.
+    height: the athlete's height in cm, for approximate metric values."""
     sport = sport or ("basketball" if review else "athletics")
     if sport not in SPORTS:
         raise ValueError(f"unknown sport: {sport}")
+    if mode != "auto" and (sport, mode) not in MODES:
+        raise ValueError(f"unknown mode for {sport}: {mode}")
     if model is None:
         model = build_model(device=device)
     (Path(out_dir) / "review.json").unlink(missing_ok=True)    # never serve an earlier run's report
     resampled = constant_rate(src, out_dir)
     if resampled is None:
-        return _analyse(src, out_dir, model, sport, person, log, arm, profile)
+        return _analyse(src, out_dir, model, sport, person, log, arm, profile, mode, height)
     log("the video has a variable frame rate: analysing a constant-rate copy; frame numbers refer to that copy")
     try:
-        result = _analyse(resampled, out_dir, model, sport, person, log, arm, profile)
+        result = _analyse(resampled, out_dir, model, sport, person, log, arm, profile, mode, height)
     finally:
         resampled.unlink(missing_ok=True)
     report = Path(out_dir) / "review.json"
@@ -56,15 +63,15 @@ def analyse(src, out_dir, device="cuda", person="auto", review=False, log=print,
     return result
 
 
-def _analyse(src, out_dir, model, sport, person, log, arm, profile):
+def _analyse(src, out_dir, model, sport, person, log, arm, profile, mode, height):
+    if (sport, mode) in MODES:
+        return analyse_event_clip(src, out_dir, model, sport, mode, person=person, height=height, log=log)
     if sport == "basketball":
         return analyse_basketball(src, out_dir, model, person=person, arm=arm, profile=profile, log=log)
-    if sport == "football":
-        return analyse_football(src, out_dir, model, person=person, log=log)
-    return _track_only(Path(src), Path(out_dir), model, person, sport, log)
+    return _track_only(Path(src), Path(out_dir), model, person, sport, log, height)
 
 
-def _track_only(src, out_dir, model, person, sport, log):
+def _track_only(src, out_dir, model, person, sport, log, height=None):
     (out_dir / "frames").mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     cap = cv2.VideoCapture(str(src))
@@ -143,7 +150,7 @@ def _track_only(src, out_dir, model, person, sport, log):
     poses = {i: (np.float32(info[i]["kp"]), np.float32(info[i]["sc"])) for i in locked}
     running = runners[0][1] if runners else athletics.running_of(poses, clip) if n else None
     if running:
-        review = athletics.report(src.name, clip, poses, running, runners, bool(runners))
+        review = athletics.report(src.name, clip, poses, running, runners, bool(runners), height)
         review["inference_device"] = inference_device(model)
         (out_dir / "review.json").write_text(json.dumps(review, indent=2), encoding="utf-8")
     else:

@@ -1,0 +1,1029 @@
+{
+ "bb_2278": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "No issue found in the checks made",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 30,
+      "gather": null,
+      "dip": 64,
+      "pocket": 54,
+      "upward": 55,
+      "set_point": 62,
+      "release": 82,
+      "follow_through_end": 118,
+      "landing": 95
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": -14,
+      "landing_knee_flexion": null,
+      "elbow_extension": 175,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": 0.14,
+      "forearm_tilt": -38,
+      "trunk_lean": 3,
+      "wrist_flexion": null,
+      "follow_through": 1.5,
+      "jump_height": 0.13
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "no_issue",
+      "elbow_flare": "no_issue",
+      "trunk_lean": "no_issue",
+      "follow_through": "no_issue"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 211,
+      "gather": null,
+      "dip": 249,
+      "pocket": 235,
+      "upward": 236,
+      "set_point": 244,
+      "release": 264,
+      "follow_through_end": 300,
+      "landing": 278
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": -19,
+      "landing_knee_flexion": null,
+      "elbow_extension": 172,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": 0.06,
+      "forearm_tilt": -36,
+      "trunk_lean": 3,
+      "wrist_flexion": null,
+      "follow_through": 1.5,
+      "jump_height": 0.16
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "no_issue",
+      "elbow_flare": "no_issue",
+      "trunk_lean": "no_issue",
+      "follow_through": "no_issue"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_2282": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Partly assessed",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "jump_or_set_shot",
+     "events": {
+      "preparation": 211,
+      "gather": null,
+      "dip": 222,
+      "pocket": 225,
+      "upward": 226,
+      "set_point": 245,
+      "release": 254,
+      "follow_through_end": null,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 101,
+      "hip_flexion": 50,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": 81,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "not_assessed"
+     }
+    }
+   ]
+  },
+  "running": [
+   {
+    "track": 1,
+    "start": 56,
+    "end": 89,
+    "steps": 4,
+    "view": "side",
+    "measurements": {
+     "cadence": 174.55,
+     "knee_drive_left": 36,
+     "swing_knee_bend_left": 78,
+     "knee_drive_right": 44,
+     "swing_knee_bend_right": 74,
+     "knee_drive_difference": -7,
+     "knee_bend_difference": 4,
+     "trunk_lean": 20
+    }
+   }
+  ]
+ },
+ "bb_2284": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "No issue found in the checks made",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 31,
+      "gather": null,
+      "dip": 64,
+      "pocket": 54,
+      "upward": 55,
+      "set_point": 62,
+      "release": 83,
+      "follow_through_end": 118,
+      "landing": 94
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": -14,
+      "landing_knee_flexion": null,
+      "elbow_extension": 171,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": 0.13,
+      "forearm_tilt": -35,
+      "trunk_lean": 2,
+      "wrist_flexion": null,
+      "follow_through": 1.46,
+      "jump_height": 0.12
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "no_issue",
+      "elbow_flare": "no_issue",
+      "trunk_lean": "no_issue",
+      "follow_through": "no_issue"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 212,
+      "gather": null,
+      "dip": 248,
+      "pocket": 235,
+      "upward": 236,
+      "set_point": 244,
+      "release": 264,
+      "follow_through_end": 299,
+      "landing": 278
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": -19,
+      "landing_knee_flexion": null,
+      "elbow_extension": 169,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": 0.05,
+      "forearm_tilt": -35,
+      "trunk_lean": 2,
+      "wrist_flexion": null,
+      "follow_through": 1.46,
+      "jump_height": 0.15
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "no_issue",
+      "elbow_flare": "no_issue",
+      "trunk_lean": "no_issue",
+      "follow_through": "no_issue"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_44444": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "No issue found in the checks made",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 0,
+      "gather": null,
+      "dip": 8,
+      "pocket": 4,
+      "upward": 5,
+      "set_point": 8,
+      "release": 19,
+      "follow_through_end": 27,
+      "landing": 21
+     },
+     "measurements": {
+      "knee_flexion": 48,
+      "hip_flexion": 23,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": 22,
+      "elbow_extension": 175,
+      "elbow_set": 48,
+      "shoulder_elevation": 160,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": 0.33,
+      "jump_height": 0.26
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "no_issue"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 92,
+      "gather": null,
+      "dip": 119,
+      "pocket": 115,
+      "upward": 116,
+      "set_point": 119,
+      "release": 128,
+      "follow_through_end": 136,
+      "landing": 130
+     },
+     "measurements": {
+      "knee_flexion": 40,
+      "hip_flexion": 15,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": 8,
+      "elbow_extension": 165,
+      "elbow_set": 56,
+      "shoulder_elevation": 151,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": 0.33,
+      "jump_height": 0.13
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "no_issue"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_or_set_shot",
+     "events": {
+      "preparation": 201,
+      "gather": null,
+      "dip": 190,
+      "pocket": 201,
+      "upward": 202,
+      "set_point": null,
+      "release": 225,
+      "follow_through_end": 234,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 14,
+      "hip_flexion": 26,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": 169,
+      "elbow_set": null,
+      "shoulder_elevation": 163,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": 0.38,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "too_close",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "no_issue"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_44445": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Measured only",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 105,
+      "gather": 105,
+      "dip": 119,
+      "pocket": 108,
+      "upward": 109,
+      "set_point": 113,
+      "release": 123,
+      "follow_through_end": 145,
+      "landing": 139
+     },
+     "measurements": {
+      "knee_flexion": 19,
+      "hip_flexion": 3,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": 10,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": 0.69
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_44446": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Not enough data",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "unknown",
+     "events": {
+      "preparation": 14,
+      "gather": 14,
+      "dip": null,
+      "pocket": 18,
+      "upward": 19,
+      "set_point": 20,
+      "release": 28,
+      "follow_through_end": 57,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "not_assessed"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "unknown",
+     "events": {
+      "preparation": 262,
+      "gather": 262,
+      "dip": null,
+      "pocket": 262,
+      "upward": 263,
+      "set_point": 264,
+      "release": 276,
+      "follow_through_end": null,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "not_assessed"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_44447": {
+  "basketball": {
+   "status": "identified",
+   "arm": "L",
+   "rating": "Measured only",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 69,
+      "gather": null,
+      "dip": 68,
+      "pocket": 75,
+      "upward": 76,
+      "set_point": 76,
+      "release": 85,
+      "follow_through_end": 107,
+      "landing": 106
+     },
+     "measurements": {
+      "knee_flexion": 2,
+      "hip_flexion": 11,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": 44,
+      "elbow_extension": null,
+      "elbow_set": 26,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": 0.86
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "bb_44448": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Measured only",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 78,
+      "gather": 78,
+      "dip": null,
+      "pocket": 81,
+      "upward": 82,
+      "set_point": 83,
+      "release": 91,
+      "follow_through_end": 117,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 30,
+      "hip_flexion": 1,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "finishes": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Measured only",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 155,
+      "gather": 155,
+      "dip": 158,
+      "pocket": 167,
+      "upward": 168,
+      "set_point": null,
+      "release": 170,
+      "follow_through_end": 180,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 33,
+      "hip_flexion": 32,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": 0.72
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 330,
+      "gather": null,
+      "dip": 330,
+      "pocket": 330,
+      "upward": 331,
+      "set_point": 350,
+      "release": 357,
+      "follow_through_end": 364,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 54,
+      "hip_flexion": 48,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": 74,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "kick": {
+  "basketball": {
+   "status": "ambiguous",
+   "arm": null,
+   "rating": "Not enough data",
+   "shots": []
+  },
+  "running": []
+ },
+ "layup_anim": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Measured only",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 31,
+      "gather": null,
+      "dip": 62,
+      "pocket": 53,
+      "upward": 54,
+      "set_point": 68,
+      "release": 77,
+      "follow_through_end": 90,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 75,
+      "hip_flexion": 49,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": 88,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "layup",
+     "events": {
+      "preparation": 251,
+      "gather": null,
+      "dip": 270,
+      "pocket": 281,
+      "upward": 282,
+      "set_point": 281,
+      "release": 299,
+      "follow_through_end": 344,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 35,
+      "hip_flexion": 0,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": 102,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_applicable",
+      "arm_extension": "not_applicable",
+      "elbow_flare": "not_applicable",
+      "trunk_lean": "not_applicable",
+      "follow_through": "not_applicable"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "perfect_shooting": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "No issue found in the checks made",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 23,
+      "gather": 23,
+      "dip": 35,
+      "pocket": 34,
+      "upward": 35,
+      "set_point": 41,
+      "release": 54,
+      "follow_through_end": null,
+      "landing": 68
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": 20,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": -0.1,
+      "forearm_tilt": null,
+      "trunk_lean": -1,
+      "wrist_flexion": null,
+      "follow_through": 0.57,
+      "jump_height": 0.17
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "no_issue",
+      "trunk_lean": "no_issue",
+      "follow_through": "no_issue"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 191,
+      "gather": null,
+      "dip": 209,
+      "pocket": 204,
+      "upward": 205,
+      "set_point": 212,
+      "release": 218,
+      "follow_through_end": null,
+      "landing": 223
+     },
+     "measurements": {
+      "knee_flexion": 74,
+      "hip_flexion": 27,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": 29,
+      "elbow_extension": 166,
+      "elbow_set": 59,
+      "shoulder_elevation": 133,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": -5,
+      "wrist_flexion": 33,
+      "follow_through": null,
+      "jump_height": 0.11
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "no_issue",
+      "follow_through": "not_assessed"
+     }
+    },
+    {
+     "status": "detected",
+     "type": "jump_shot",
+     "events": {
+      "preparation": 241,
+      "gather": null,
+      "dip": 281,
+      "pocket": 271,
+      "upward": 272,
+      "set_point": 283,
+      "release": 297,
+      "follow_through_end": null,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 85,
+      "hip_flexion": 81,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": 172,
+      "elbow_set": 59,
+      "shoulder_elevation": 141,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": -1,
+      "wrist_flexion": 28,
+      "follow_through": null,
+      "jump_height": 0.31
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "no_issue",
+      "follow_through": "not_assessed"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "split_shot": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Not enough data",
+   "shots": [
+    {
+     "status": "uncertain",
+     "type": "jump_shot",
+     "events": {
+      "preparation": null,
+      "gather": null,
+      "dip": null,
+      "pocket": null,
+      "upward": null,
+      "set_point": 47,
+      "release": 54,
+      "follow_through_end": null,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": null,
+      "hip_flexion": null,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": null,
+      "shoulder_elevation": null,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "not_assessed",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "not_assessed"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "wc_mcandrew_freethrow": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "Partly assessed",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "set_shot",
+     "events": {
+      "preparation": 4,
+      "gather": null,
+      "dip": 36,
+      "pocket": 32,
+      "upward": 33,
+      "set_point": 41,
+      "release": 47,
+      "follow_through_end": 60,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 33,
+      "hip_flexion": 22,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": null,
+      "elbow_set": 49,
+      "shoulder_elevation": 152,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": null,
+      "wrist_flexion": null,
+      "follow_through": 0.45,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "not_assessed",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "not_assessed",
+      "follow_through": "no_issue"
+     }
+    }
+   ]
+  },
+  "running": []
+ },
+ "wc_tiro_de_salto": {
+  "basketball": {
+   "status": "no_person",
+   "arm": null,
+   "rating": "Not enough data",
+   "shots": []
+  },
+  "running": []
+ },
+ "wc_tolo_freethrow": {
+  "basketball": {
+   "status": "identified",
+   "arm": "R",
+   "rating": "No issue found in the checks made",
+   "shots": [
+    {
+     "status": "detected",
+     "type": "set_shot",
+     "events": {
+      "preparation": 0,
+      "gather": null,
+      "dip": 45,
+      "pocket": 23,
+      "upward": 24,
+      "set_point": 40,
+      "release": 53,
+      "follow_through_end": 95,
+      "landing": null
+     },
+     "measurements": {
+      "knee_flexion": 50,
+      "hip_flexion": 17,
+      "knee_asymmetry": null,
+      "landing_knee_flexion": null,
+      "elbow_extension": 173,
+      "elbow_set": 46,
+      "shoulder_elevation": 148,
+      "elbow_flare": null,
+      "forearm_tilt": null,
+      "trunk_lean": -2,
+      "wrist_flexion": 32,
+      "follow_through": null,
+      "jump_height": null
+     },
+     "checks": {
+      "knee_bend": "no_issue",
+      "arm_extension": "no_issue",
+      "elbow_flare": "not_assessed",
+      "trunk_lean": "no_issue",
+      "follow_through": "not_assessed"
+     }
+    }
+   ]
+  },
+  "running": []
+ }
+}

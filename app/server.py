@@ -16,7 +16,8 @@ Endpoints
   GET  /api/health
   GET  /api/sports
   POST /api/analyze?sport=<key>&person=<auto|N>&name=<file name>   body = raw video bytes
-       basketball only, optional: &arm=<auto|left|right>&profile=<auto|jump_shot|free_throw|layup>
+       optional: &mode=<a key of modes in /api/sports>  &height=<athlete height in cm>
+       basketball shooting only: &arm=<auto|left|right>&profile=<auto|jump_shot|free_throw|layup>
   GET  /api/jobs/<id>                 status, sport, log lines, summary,
                                       review (basketball report) or report (other sports), files
   Result files are served once the job is done.
@@ -38,7 +39,7 @@ from urllib.parse import parse_qs, urlparse
 
 APP = Path(__file__).resolve().parent
 sys.path.insert(0, str(APP))
-from runner import ARMS, PROFILES, SPORTS, run_pipeline  # noqa: E402
+from runner import ARMS, HEIGHT_CM, PROFILES, SPORTS, run_pipeline  # noqa: E402
 
 JOBS_DIR = APP / "jobs"
 JOBS_DIR.mkdir(exist_ok=True)
@@ -57,16 +58,19 @@ def _clean_name(name):
     return name[-120:] or "upload.mp4"       # the end is kept, so the extension survives
 
 
-def run_job(job_id, src, job_dir, sport, person, arm="auto", profile="auto"):
+def run_job(job_id, src, job_dir, sport, person, arm="auto", profile="auto", mode="auto", height=None):
     job = JOBS[job_id]
     job["log"].append(f"[{time.strftime('%H:%M:%S')}] queued, waiting for the GPU")
     with GPU_LOCK:
         job["status"] = "running"
         try:
             job["summary"], review = run_pipeline(src, job_dir, sport, person,
-                                                  log=lambda m: job["log"].append(m), arm=arm, profile=profile)
+                                                  log=lambda m: job["log"].append(m), arm=arm, profile=profile,
+                                                  mode=mode, height=height)
             if review:     # "review" keeps its basketball meaning, so old clients never get another schema
-                job["review" if sport == "basketball" else "report"] = review
+                # by mode, not by content: the shooting report has an "events" field of its own
+                shooting = sport == "basketball" and mode == "auto"
+                job["review" if shooting else "report"] = review
             job["status"] = "done"
             job["log"].append("done")
         except Exception as e:
@@ -97,6 +101,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _refuse(self, code, message):
+        """An error reply to an upload. The body is read first: closing on unread data can
+        reset the connection, and the client then never sees the message."""
+        left = min(max(0, int(self.headers.get("Content-Length") or 0)), MAX_UPLOAD)
+        while left and (chunk := self.rfile.read(min(1 << 20, left))):
+            left -= len(chunk)
+        self._send(code, {"error": message})
+
     def _authorised(self):
         if not TOKEN:
             return True
@@ -117,7 +129,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorised():
             return self._send(401, {"error": "bad or missing token"})
         if url.path == "/api/sports":
-            return self._send(200, {k: {"label": v["label"], "focus": v["focus"], "review": v["review"]}
+            return self._send(200, {k: {"label": v["label"], "focus": v["focus"], "review": v["review"], "modes": v["modes"]}
                                     for k, v in SPORTS.items()})
         m = re.fullmatch(r"/api/jobs/([a-f0-9]{32})", url.path)
         if m:
@@ -147,25 +159,34 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         if url.path != "/api/analyze":
-            return self._send(404, {"error": "not found"})
+            return self._refuse(404, "not found")
         if not self._authorised():
-            return self._send(401, {"error": "bad or missing token"})
+            return self._send(401, {"error": "bad or missing token"})     # nothing is read from a stranger
         q = parse_qs(url.query)
         sport = q.get("sport", [""])[0]
         if sport not in SPORTS:
-            return self._send(400, {"error": "unknown sport"})
+            return self._refuse(400, "unknown sport")
         person_raw = q.get("person", ["auto"])[0]
         if person_raw != "auto" and not (person_raw.isdigit() and int(person_raw) >= 1):
-            return self._send(400, {"error": "person must be 'auto' or a number from 1"})
+            return self._refuse(400, "person must be 'auto' or a number from 1")
         arm, profile = q.get("arm", ["auto"])[0], q.get("profile", ["auto"])[0]
         if arm not in ARMS:
-            return self._send(400, {"error": f"arm must be one of: {', '.join(ARMS)}"})
+            return self._refuse(400, f"arm must be one of: {', '.join(ARMS)}")
         if profile not in PROFILES:
-            return self._send(400, {"error": f"profile must be one of: {', '.join(PROFILES)}"})
+            return self._refuse(400, f"profile must be one of: {', '.join(PROFILES)}")
+        mode = q.get("mode", ["auto"])[0]
+        if mode not in SPORTS[sport]["modes"]:
+            return self._refuse(400, f"mode must be one of: {', '.join(SPORTS[sport]['modes'])}")
+        try:
+            height = float(q["height"][0]) if "height" in q else None
+        except ValueError:
+            height = -1.0
+        if height is not None and not HEIGHT_CM[0] <= height <= HEIGHT_CM[1]:
+            return self._refuse(400, f"height must be between {HEIGHT_CM[0]:.0f} and {HEIGHT_CM[1]:.0f} cm")
         name = _clean_name(q.get("name", ["upload.mp4"])[0])
         length = int(self.headers.get("Content-Length", 0))
         if length <= 0:
-            return self._send(400, {"error": "empty upload"})
+            return self._refuse(400, "empty upload")
         if length > MAX_UPLOAD:
             return self._send(413, {"error": "file too large (limit 300 MB)"})
         job_id = uuid.uuid4().hex
@@ -184,7 +205,8 @@ class Handler(BaseHTTPRequestHandler):
         with JOBS_LOCK:
             JOBS[job_id] = {"status": "queued", "sport": sport, "person": person_raw, "filename": name,
                             "log": [], "summary": None, "review": None, "report": None}
-        threading.Thread(target=run_job, args=(job_id, src, job_dir, sport, person_raw, arm, profile), daemon=True).start()
+        threading.Thread(target=run_job, args=(job_id, src, job_dir, sport, person_raw, arm, profile, mode, height),
+                         daemon=True).start()
         self._send(202, {"job_id": job_id})
 
 

@@ -1,4 +1,4 @@
-"""Leg movement shared by football and athletics: leg signals and running.
+"""Leg movement: leg signals and running, used by athletics and handball.
 
 Reads sideways movement in the picture, so it needs a side or angled view. Lengths are in torso
 lengths (mid-shoulder to mid-hip), angles in degrees, times in seconds. Nothing is judged.
