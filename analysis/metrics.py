@@ -55,6 +55,8 @@ CSV_JOINTS = {
     "hip_L": (L_SHO, L_HIP, L_KNE),
     "hip_R": (R_SHO, R_HIP, R_KNE),
     "trunk_lean": (L_SHO, R_SHO, L_HIP, R_HIP),
+    "elbow_L": (L_SHO, L_ELB, L_WRI),
+    "elbow_R": (R_SHO, R_ELB, R_WRI),
     "wrist_L": (L_ELB, L_WRI, L_HAND_MID),
     "wrist_R": (R_ELB, R_WRI, R_HAND_MID),
 }

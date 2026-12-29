@@ -27,14 +27,15 @@ _worker, _worker_lock = None, threading.Lock()
 SPORTS = {
     "basketball": {
         "label": "Basketball",
-        "focus": "Shooting form (finds the shooter and each shot), dribbling and ball control, or defensive stance",
+        "focus": "Shooting form (finds the shooter and each shot), dribbling and ball control, defensive stance or fast break",
         "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean", "wrist_L", "wrist_R"],
         "review": True,
-        "modes": {"auto": "Shooting", "dribbling": "Dribbling and ball control", "defence": "Defensive stance and footwork"},
+        "modes": {"auto": "Shooting", "dribbling": "Dribbling and ball control", "defence": "Defensive stance and footwork",
+                  "fast_break": "Fast break movement"},
     },
     "athletics": {
         "label": "Athletics",
-        "focus": "Sprint (running), long jump, high jump, javelin or discus; measured, not judged. Film from the side.",
+        "focus": "Sprint (running), long jump, high jump, javelin or discus; posture cues are experimental. Film from the side.",
         "metrics": ["knee_L", "knee_R", "trunk_lean"],
         "review": False,
         "modes": {"auto": "Running / sprint", "long_jump": "Long jump", "high_jump": "High jump",
@@ -42,7 +43,7 @@ SPORTS = {
     },
     "handball": {
         "label": "Handball",
-        "focus": "Jump shot, goalkeeper, fast break, defence or passing; measured, not judged.",
+        "focus": "Jump shot, goalkeeper, fast break, defence or passing; posture cues are experimental.",
         "metrics": ["knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean"],
         "review": False,
         "modes": {"auto": "Jump shot", "goalkeeper": "Goalkeeper", "fast_break": "Fast break",

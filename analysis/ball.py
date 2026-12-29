@@ -77,3 +77,39 @@ def release(balls, hands, torso, estimate, fps):
     return None
 
 
+
+# A shot's flight just after the release, for the launch angle and the arc.
+LAUNCH = {"window_s": 1.0, "fit_s": 0.45, "min_sightings": 5, "start_reach": 2.0, "max_error": 0.15}
+
+
+def flight(balls, release, hand, torso, fps):
+    """[(frame, x, y)] of the ball leaving `hand` (x, y) after the release frame, or []."""
+    after = {f: balls[f] for f in balls if release < f <= release + LAUNCH["window_s"] * fps and balls[f]}
+    near = [p for p in (paths(after, torso) if after else [])
+            if np.hypot(p[0][1] - hand[0], p[0][2] - hand[1]) <= LAUNCH["start_reach"] * torso]
+    return max(near, key=len, default=[])
+
+
+def launch(path, torso, fps):
+    """(angle above level in degrees, rise above the first sighting in torso lengths or None).
+
+    (None, None) when the sightings do not form a clear free flight. The rise is given only when
+    the ball was seen to reach the top of its arc.
+    """
+    if len(path) < LAUNCH["min_sightings"] or not torso > 0:
+        return None, None
+    f, x, y = (np.array(v, float) for v in zip(*path))
+    t = (f - f[0]) / fps
+    first = t <= LAUNCH["fit_s"]
+    if first.sum() < LAUNCH["min_sightings"]:
+        return None, None
+    a, b, c = np.polyfit(t[first], y[first], 2)          # image y grows downwards: a > 0 is gravity
+    vx, x0 = np.polyfit(t[first], x[first], 1)
+    error = np.sqrt(np.mean((np.polyval([a, b, c], t[first]) - y[first]) ** 2
+                            + (np.polyval([vx, x0], t[first]) - x[first]) ** 2)) / torso
+    if not a > 0 or error > LAUNCH["max_error"] or not -b > 0:
+        return None, None
+    angle = float(np.degrees(np.arctan2(-b, abs(vx))))
+    top = -b / (2 * a)
+    rise = float((c - np.polyval([a, b, c], top)) / torso) if top <= t[-1] else None
+    return angle, rise

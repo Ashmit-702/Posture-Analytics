@@ -102,7 +102,13 @@ def find_releases(src, clip, found, detector, log=print):
                 seen = detector(crop) if min(crop.shape[:2], default=0) >= 16 else []
                 balls.setdefault(n, {})[f] = [(s, x + x0 - camera[f][0], y + y0 - camera[f][1]) for s, x, y in seen]
     for n, (body, shot, estimate, torso, hands) in enumerate(jobs):
+        shot["ball_launch"] = (None, None)      # watched; filled in when the flight is clear
         frame = evidence.release(balls.get(n, {}), hands, torso, estimate, fps)
         if frame is not None:
             shot["ball_release"] = frame - body.start
+            held = [p for _, x, y in balls[n].get(frame, []) for p in [(x, y)] if hands.get(frame)
+                    and min(np.hypot(x - hx, y - hy) for hx, hy in hands[frame]) <= evidence.RELEASE["hold"] * torso]
+            if held:
+                path = evidence.flight(balls[n], frame, held[0], torso, fps)
+                shot["ball_launch"] = evidence.launch(path, torso, fps)
             log(f"ball left the hand at frame {frame} (arm estimate {estimate})")

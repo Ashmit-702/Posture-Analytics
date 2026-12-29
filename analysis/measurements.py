@@ -80,6 +80,18 @@ METRICS = {
         "definition": "Left knee bend minus right knee bend.", "method": "Difference of the two knee bends.",
         "joints": "both hips, knees, ankles",
         "limits": "From the front, knee bend is under-read; only a large difference means something. Not judged."},
+    "launch_angle": {
+        "name": "Ball launch angle", "unit": "deg", "views": SIDE_ON,
+        "definition": "Direction of the ball just after the release, above level, in the picture.",
+        "method": "Parabola fitted to the ball sightings in the first 0.45 s of flight.",
+        "joints": "none (needs the ball model)",
+        "limits": "Needs the optional ball model and a still camera. Only right seen from the side. Not judged."},
+    "arc_height": {
+        "name": "Shot arc height above the release", "unit": "torso lengths", "views": SIDE_ON,
+        "definition": "How far the ball climbs from its first sighting to the top of its arc.",
+        "method": "Top of the fitted parabola, only when the ball was seen to reach it.",
+        "joints": "none (needs the ball model)",
+        "limits": "Body-relative, not metres. Not judged."},
     "jump_height": {
         "name": "Jump height", "unit": "torso lengths", "views": ANY,
         "definition": "How far the lower foot rises from its standing level.",
@@ -258,6 +270,12 @@ class ShotMeasurer:
             self.rel + 1, self.rel + t(0.35), lambda v: np.percentile(v, 90)))
 
         put("follow_through", [has_arm, has_rel], lambda: self._hold(wri))
+        if "ball_launch" in self.shot:      # only when a ball model watched the shot
+            angle, rise = self.shot["ball_launch"]
+            unseen = "the ball was not followed after the release"
+            put("launch_angle", [(angle is not None, unseen)], lambda: _result("launch_angle", angle, coverage=1.0))
+            put("arc_height", [(rise is not None, unseen if angle is None else "the top of the arc was not seen")],
+                lambda: _result("arc_height", rise, coverage=1.0))
         jump = self.shot["jump_height"]
         put("jump_height", [(jump is not None, self.shot["events"]["landing"]["note"] or "no jump was measured")],
             lambda: _result("jump_height", jump, coverage=1.0, frame=self.rel + b.start))

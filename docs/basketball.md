@@ -143,6 +143,13 @@ What a client must know, because it could not be kept:
 
 Handball is described in docs/handball.md; football was archived (archive/football). Athletics running computes poses one person at a time. Basketball, handball and the athletics jumps and throws compute all people of a frame together, which is faster in crowds. On a GPU this changes raw scores by about 0.002 and can move a joint by a pixel, rarely more.
 
+- **Fast break** (`mode=fast_break`): runs across the picture, with speed, acceleration, distance, step rate and
+  lean. It cannot tell a fast break from another fast run. **Pick-and-roll pacing is not analysed**: teams and roles
+  are not identified.
+- **Launch angle and arc** (shooting mode, only with the optional ball model): direction of the ball just after the
+  release and height of the arc above it, from a side or angled view. Without the model, or when the ball is not
+  followed, there is no value. Not validated against measured trajectories.
+
 ## GPU
 
 `review.json` contains `inference_device`, the device that was really used. When a GPU was requested but the CPU is used, the log says so. Set `POSTURE_REQUIRE_GPU=1` to make that an error.

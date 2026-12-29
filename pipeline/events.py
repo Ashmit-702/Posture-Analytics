@@ -13,15 +13,15 @@ import cv2
 import numpy as np
 
 from analysis.events import analyse as analyse_events
-from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok
+from analysis.metrics import CSV_JOINTS, frame_metrics, joints_ok, shot_metrics
 from pipeline.annotate import C_LOCK, C_OTHER, banner, draw_locked, hud, label, people_sheet, skeleton
 from pipeline.ball import BallDetector, model_path
 from pipeline.basketball import track_clip
 from pipeline.pose_rtmw import inference_device
 from pipeline.video import VideoOut, read_frames
 
-ANGLES = ("knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean")
-CSV_KEYS = ["frame", "seconds", "sport", "locked", "valid", *ANGLES, "event", "phase"]
+ANGLES = ("knee_L", "knee_R", "hip_L", "hip_R", "trunk_lean", "elbow_L", "elbow_R")
+CSV_KEYS = ["frame", "seconds", "sport", "locked", "valid", *ANGLES[:5], "event", "phase", *ANGLES[5:]]
 SELECTED = ("identified", "manual", "only_person")
 MAX_IMAGES = 8
 SCHEMA = {"basketball": "basketball-skill-1", "handball": "handball-1", "athletics": "athletics-event-1"}
@@ -88,6 +88,7 @@ def _frame_table(poses, res, clip):
     table = {}
     for f, (kp, sc) in poses.items():
         m = frame_metrics(kp.astype(float))
+        m.update({f"elbow_{s}": shot_metrics(kp.astype(float), s)["elbow_angle"] for s in "LR"})
         ok = {key: joints_ok(kp, sc, CSV_JOINTS[key], clip["w"], clip["h"]) for key in ANGLES}
         inside = [e for e in res["events"] if e["start_frame"] <= f <= e["end_frame"]]
         e = min(inside, key=lambda e: abs(e["key_frame"] - f), default=None)

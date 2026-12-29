@@ -38,6 +38,10 @@ The API takes `sport=handball&mode=...&height=...`. The report is under `report`
 - **Choosing the athlete**: automatic when one person clearly makes the movement, otherwise pick a number from
   `frames/people.jpg`. The goalkeeper is the one person who does not make a throwing motion.
 
+Elbow angles are included in `metrics.csv`. Posture cues for the jump shot, goalkeeper and stance are unvalidated
+rules of thumb (docs/athletics.md, Posture cues). Shot success and passing accuracy need the goal and the intended
+target, which are not detected.
+
 ## Not measured
 
 Position relative to the goal, saves, shot direction or target, passing accuracy against an intended target,

@@ -551,3 +551,42 @@ def test_a_ball_that_leaves_the_player_gives_no_bounce_time_and_no_error():
 def test_no_jump_found_says_that_one_may_have_been_missed():
     r = run("athletics", "long_jump", runner_frames(90))
     assert r["events"] == [] and any("slow-motion" in f["text"] for f in r["findings"])
+
+
+# ---- posture cues, sprint start, launch angle, basketball fast break ----
+
+def test_posture_cues_follow_the_measurement_and_say_they_are_unvalidated():
+    from analysis import cues
+    item = {"name": "Knee bend (median)", "value": 20, "unit": "deg"}
+    assert cues.cues("stance", {"knee_bend": item}) and not cues.cues("stance", {"knee_bend": {**item, "value": 60}})
+    assert not cues.cues("stance", {"knee_bend": {**item, "value": None}}) and not cues.cues("pass", {"knee_bend": item})
+    r = run("athletics", "long_jump", jumper(), height=180)
+    told = [f for f in r["findings"] if f["topic"] == "technique cue"]
+    assert len(told) == sum(len(e["cues"]) for e in r["events"])
+    assert all("Unvalidated" in f["advice"] and "possibly" in f["text"] for f in told)
+
+
+def test_basketball_has_a_fast_break_mode_without_claiming_pick_and_roll():
+    r = run("basketball", "fast_break", runner_frames(90, speed=12))
+    assert r["events"][0]["kind"] == "fast_break" and any("pick-and-roll" in x for x in r["unsupported"])
+
+
+def test_a_sprint_start_gives_the_first_movement_but_no_reaction_time():
+    from analysis.sprint import first_movement
+    rng = np.random.default_rng(0)
+    crouched = [pose(200, [(60, 100), (20, 90)], rng=rng, lean=70) for _ in range(30)]
+    away = [pose(200 + 8 * t, [(30, 40), (-30, 10)], rng=rng, lean=30) for t in range(1, 40)]
+    assert abs(first_movement(motion_of(crouched + away), 35) - 30) <= 3
+    assert first_movement(motion_of(runner_frames(90)), 0) is None
+
+
+def test_launch_angle_and_arc_come_from_the_ball_flight_only():
+    from analysis import ball
+    fps, torso = 30.0, 100.0
+    path = [(f, 500 + 300 * f / fps, 600 - 600 * f / fps + 0.5 * 900 * (f / fps) ** 2) for f in range(1, 28)]
+    angle, rise = ball.launch(path, torso, fps)
+    assert angle == pytest.approx(np.degrees(np.arctan2(600 - 900 / fps, 300)), abs=1)
+    assert rise == pytest.approx((600 - 900 / fps) ** 2 / (2 * 900) / torso, abs=0.05)
+    assert ball.launch(path[:8], torso, fps)[1] is None                     # the top was not seen
+    assert ball.launch(path[:3], torso, fps) == (None, None)
+    assert ball.launch([(f, 500 + 10 * f, 600.0) for f in range(1, 20)], torso, fps) == (None, None)   # no gravity

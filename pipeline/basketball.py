@@ -111,6 +111,8 @@ def analyse_people(clip, person, arm, profile, ball_check=None):
     for i, (body, raw) in enumerate(found):
         shot = finish(body, raw, side, i + 1)
         shot["phases"] = phases_of(shot)
+        if "ball_launch" in raw:
+            shot["ball_launch"] = raw["ball_launch"]
         m = ShotMeasurer(body, shot, side)
         shot["view"], shot["view_ratio"] = m.view, m.view_ratio
         shot["measurements"] = m.measure()

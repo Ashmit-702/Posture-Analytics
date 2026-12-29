@@ -1,6 +1,7 @@
 # Athletics analysis
 
-One person is followed and their knee, hip and trunk angles are written to `metrics.csv`. **Nothing is judged.**
+One person is followed and their knee, hip and trunk angles are written to `metrics.csv` (jump and throw modes add elbow
+angles). No scores or verdicts are given; see Posture cues.
 
 - With `person=auto`, a person seen running is followed (the longest stretch wins). If nobody runs,
   the largest, most central person is followed, as before.
@@ -20,6 +21,18 @@ Step and stride frequency; and, from a **true side view** only, stride length, s
 bounce in each. Lengths are torso lengths: no metres or m/s are reported: that needs camera calibration, and `--height` / `height=` is only recorded. "Top speed" is the
 fastest stretch in the clip, not necessarily the athlete's maximum. A badly estimated camera movement or an
 athlete running at an angle changes speed and stride length directly.
+
+The same analysis serves 100, 200 and 400 m: it describes the part of the race that is filmed. The distance, split
+times and race time cannot be read from the picture, and bends (200 and 400 m) spoil the side view. When a still,
+folded set position is seen, `first_movement` gives its end as a time in the clip. **Starting reaction time is not
+measured**: the start signal is not in the picture. With the signal's time in the same clip, subtract it (at 60 fps
+one frame is 0.017 s; official timing is far finer).
+
+## Posture cues
+
+A few coaching rules of thumb (`analysis/cues.py`) are applied to the measurements, for athletics, Handball and the
+Basketball defensive stance. They appear as `technique cue` findings and on each event as `cues`. **They are not
+validated**: each says "possibly" and asks you to check the video. A measurement without a value raises no cue.
 
 ## Jumps and throws
 

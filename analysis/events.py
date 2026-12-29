@@ -6,7 +6,7 @@ camera movement removed. Nothing here judges technique as good or bad: there are
 """
 import numpy as np
 
-from analysis import ballflight, dribble, stance
+from analysis import ballflight, cues, dribble, stance
 from analysis.gait import MIN_FPS, find_running
 from analysis.metrics import L_ANK, L_HIP, L_KNE, L_SHO, L_WRI, R_ANK, R_HIP, R_KNE, R_SHO, R_WRI
 from analysis.motion import (LEGS, NAMES, choose, event, jumps, largest, measure, median, people, quiet, throws)
@@ -14,7 +14,7 @@ from analysis.signals import runs
 from analysis.throwing import throw_event
 
 BODY = (L_SHO, R_SHO, L_HIP, R_HIP, L_KNE, R_KNE, L_ANK, R_ANK)
-COMMON_UNSUPPORTED = ["good/bad technique verdicts or scores (no validated limits)",
+COMMON_UNSUPPORTED = ["validated technique verdicts or scores (the technique cues are unvalidated rules of thumb)",
                       "distances and speeds in metres or m/s (needs camera calibration; a height is not enough)",
                       "3D joint angles (every angle is an angle in the picture)"]
 NEEDS_BALL = "needs the optional ball model (models/ball.onnx)"
@@ -521,6 +521,12 @@ MODES = {
          "reaction time after an opponent's one-handed release, when one is seen"],
         ["court position, help defence and tactical analysis (no court calibration or team identification)"],
         "Film the defender from the front with the whole body in view."),
+    ("basketball", "fast_break"): _mode(
+        _fast_break, "Fast break movement",
+        ["fast runs across the picture: speed, acceleration, distance, step rate, lean"],
+        ["pick-and-roll pacing and other team plays (players' teams and roles are not identified)",
+         "movement towards or away from the camera", "telling a fast break from any other fast run"],
+        "Film from the side of the court with the camera as still as possible."),
     ("handball", "auto"): _mode(
         _jump_shot, "Jump shot and shooting mechanics",
         ["overarm throws with an estimated release; jump height, flight and landing", "elbow and arm angles and arm-swing speed",
@@ -587,6 +593,13 @@ def analyse(clip, sport, mode, person="auto", height=None, ball=None):
     if height:
         res["notes"].append("Athlete height is recorded but not used: metres and m/s need camera calibration.")
     findings += [{"level": "note", "topic": spec["label"].lower(), "text": t, "advice": ""} for t in res["notes"]]
+    cued = 0
+    for e in res["events"]:
+        found = cues.cues(e["kind"], e["measurements"])
+        e["cues"] = [{"seen": seen, "advice": advice} for seen, advice in found]
+        where = f"{e['number']}. {e['label']}" + (" (the event itself is uncertain)" if e["status"] == "uncertain" else "")
+        findings += [cues.finding(where, seen, advice) for seen, advice in found]
+        cued += len(found)
     if res["events"]:
         sure = sum(e["status"] == "detected" for e in res["events"])
         count, guessed = len(res["events"]), sum(e["status"] == "estimated" for e in res["events"])
@@ -604,6 +617,8 @@ def analyse(clip, sport, mode, person="auto", height=None, ball=None):
         rating = "Not enough data"
         why = res["reason"] if not res["pick"] else f"Nothing for '{spec['label']}' was recognised. {spec['advice']}"
         text = "Not assessed. " + why
+    if cued:
+        text += f" {cued} posture cue(s) are listed: unvalidated rules of thumb to check in the video."
     res.update(findings=findings, result="analysed" if res["events"] else "insufficient_data",
                conclusion={"rating": rating, "text": text}, label=spec["label"],
                supported=spec["supported"], unsupported=spec["unsupported"])

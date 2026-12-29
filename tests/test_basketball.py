@@ -614,3 +614,15 @@ def test_real_inference_device_is_reported(monkeypatch, providers, expected):
         monkeypatch.setenv("POSTURE_REQUIRE_GPU", "1")
         with pytest.raises(RuntimeError, match="running on the CPU"):
             pose_rtmw.build_model("cuda")
+
+
+def test_a_launch_angle_from_the_ball_reaches_the_shot_and_is_absent_without_a_ball_model():
+    def watched(found):
+        for _, raw in found:
+            raw["ball_launch"] = (52.0, 3.1)
+
+    clip = clip_of(player())
+    shot = analyse_people(clip, "auto", "auto", "auto", watched)["shots"][0]
+    assert shot["view"] in ("side", "oblique")
+    assert measured(shot, "launch_angle") == 52 and measured(shot, "arc_height") == 3.1
+    assert "launch_angle" not in analyse_people(clip, "auto", "auto", "auto")["shots"][0]["measurements"]

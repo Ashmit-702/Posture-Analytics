@@ -18,6 +18,8 @@ SPRINT = {
     "rise": 0.15, "fall": 0.10,     # share of the top speed gained or lost
     "drive_lean": 30.0,     # forward lean of the first steps
     "min_phase_s": 0.3,
+    # the start: still and folded ("set"), then moving
+    "set_speed": 0.4, "set_s": 0.5, "set_knee": 60.0, "set_lean": 45.0, "go_speed": 1.0, "go_frames": 3,
 }
 
 
@@ -26,6 +28,20 @@ def _motion_of(poses, clip, running):
         if a <= running["start_frame"] <= b:
             return Motion(Body(poses, clip["fps"], a, b, clip["w"], clip["h"], clip["camera"]))
     return None
+
+
+def first_movement(m, before):
+    """Index of the first movement out of a still, folded set position that ends near index `before`."""
+    speed = m.smooth(m.speed_of(m.hip), 0.1)
+    with np.errstate(invalid="ignore"):
+        folded = (np.fmax(m.knee_bend("L"), m.knee_bend("R")) >= SPRINT["set_knee"]) | (np.abs(m.lean(1.0)) >= SPRINT["set_lean"])
+        still = (speed <= SPRINT["set_speed"]) & folded
+        moving = speed >= SPRINT["go_speed"]
+    sets = [(a, b) for a, b in runs(still) if (b - a + 1) / m.fps >= SPRINT["set_s"] and b <= before + m.fps]
+    if not sets:
+        return None
+    hold = SPRINT["go_frames"]
+    return next((i for i in range(sets[-1][1] + 1, m.n - hold) if moving[i:i + hold].all()), None)
 
 
 def analyse(poses, clip, running):
@@ -42,6 +58,13 @@ def analyse(poses, clip, running):
     a, b = running["start_frame"] - m.start, running["end_frame"] - m.start
     side = running["view"] == "side"
     why = "needs a true side view"
+    go = first_movement(m, a)
+    out["measurements"]["first_movement"] = measure(
+        "First movement from the set position (time in the clip)", None if go is None else (m.start + go) / m.fps,
+        "no still set position was seen before the running", "s")
+    out["measurements"]["reaction_time"] = measure(
+        "Starting reaction time", None,
+        "the start signal is not in the picture; subtract its time in the clip from the first movement", "s")
     vx = m.speed_x(SPRINT["smooth_s"])
     d = float(np.sign(quiet(np.nanmedian, vx[a:b + 1])) or 1)
     v = d * vx

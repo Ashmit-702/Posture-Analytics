@@ -238,7 +238,7 @@ def show_events(job):
         with st.expander("People in the clip", expanded=not r["player"]["person"]):
             st.image(images[r["people_image"]])
             st.caption("To analyse somebody else, enter their number under 'Person to follow' and run again.")
-    show_video(job, "Yellow box = the followed athlete. Releases and take-offs are estimates. Measured, not judged.")
+    show_video(job, "Yellow box = the followed athlete. Releases and take-offs are estimates; posture cues are experimental.")
     show_downloads(job)
     for f in r["video_quality"]:
         st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
@@ -267,7 +267,7 @@ def show_athletics(job):
     cols[0].metric("Running steps", run["steps"])
     cols[1].metric("Camera view", run["view"] or "unclear")
     cols[2].metric("Athlete seen in", f"{r['player']['seen_in_frames']} frames", help=r["player"]["reason"])
-    show_video(job, "Yellow box = the followed athlete. Angles are measured, not judged.")
+    show_video(job, "Yellow box = the followed athlete. Angles are angles in the picture.")
     show_downloads(job)
     for f in r["video_quality"]:
         st.write(f"**{f['topic'].capitalize()}:** {f['text']} {f['advice']}")
