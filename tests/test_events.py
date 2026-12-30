@@ -580,16 +580,52 @@ def test_a_sprint_start_gives_the_first_movement_but_no_reaction_time():
     assert first_movement(motion_of(runner_frames(90)), 0) is None
 
 
-def test_launch_angle_and_arc_come_from_the_ball_flight_only():
+def test_release_angle_comes_only_from_a_flight_that_starts_at_the_hand():
     from analysis import ball
     fps, torso = 30.0, 100.0
-    path = [(f, 500 + 300 * f / fps, 600 - 600 * f / fps + 0.5 * 900 * (f / fps) ** 2) for f in range(1, 28)]
-    angle, rise = ball.launch(path, torso, fps)
-    assert angle == pytest.approx(np.degrees(np.arctan2(600 - 900 / fps, 300)), abs=1)
-    assert rise == pytest.approx((600 - 900 / fps) ** 2 / (2 * 900) / torso, abs=0.05)
-    assert ball.launch(path[:8], torso, fps)[1] is None                     # the top was not seen
-    assert ball.launch(path[:3], torso, fps) == (None, None)
-    assert ball.launch([(f, 500 + 10 * f, 600.0) for f in range(1, 20)], torso, fps) == (None, None)   # no gravity
+    at = lambda s: (500 + 300 * s, 600 - 900 * s + 0.5 * 2000 * s ** 2)
+    balls = {f: [(0.3, *at((f - 20) / fps)), (0.9, 1500.0, 900.0)] for f in range(21, 50)}   # one still ball too
+    hands = {f: [(500.0, 600.0)] for f in range(14, 21)}
+    found = ball.flight(balls, 22, hands, torso, fps)          # the arm estimate is two frames late
+    assert abs(found["release"] - 20) <= 1 and found["angle"] == pytest.approx(np.degrees(np.arctan2(900, 300)), abs=2)
+    assert found["rise"] == pytest.approx(900 ** 2 / (2 * 2000) / torso, abs=0.2)
+    assert ball.flight({f: balls[f] for f in range(21, 26)}, 22, hands, torso, fps) is None      # too few sightings
+    assert ball.flight(balls, 22, {20: [(100.0, 100.0)]}, torso, fps) is None                    # not from this hand
+    assert ball.flight({f: [(0.9, 500.0 + 10 * f, 600.0)] for f in range(20, 50)}, 22, hands, torso, fps) is None
+
+
+def test_a_painted_figure_is_not_a_defender_in_basketball():
+    from analysis.events import is_picture
+    from analysis.motion import people
+    painted = [(kp * 0.6 + [700, 40], sc) for kp, sc in [defender()[0]] * 90]
+    moving = runner_frames(90, speed=12)
+    assert run("basketball", "defence", moving, painted)["events"] == []
+    found = people(clip_of(moving, painted))
+    assert sorted(is_picture(p) for p in found) == [False, True]
+    assert run("basketball", "defence", [defender()[0]] * 90)["events"]      # alone, a still player is kept
+
+
+def test_hand_speed_and_ball_measurements_are_absent_without_evidence():
+    ms = run("basketball", "dribbling", dribbler())["events"][0]["measurements"]
+    for key in ("crossovers", "ball_bounce_depth", "ball_bounce_variation"):
+        assert ms[key]["value"] is None and ms[key]["reason"]
+
+
+def test_a_bounce_is_timed_only_when_the_ball_is_seen_turning_and_a_crossover_only_when_followed():
+    from analysis import dribble
+    seen = {0: (0.0, 100.0), 1: (0.0, 180.0), 2: (0.0, 120.0), 10: (0.0, 200.0), 20: (0.0, 90.0)}
+    assert [f for f, _, _ in dribble.bounces(seen, 100.0)] == [1]
+    m = motion_of(standing(30, at=600))
+    hip = m.hip[0, 0]
+    across = {f: (hip - 60 + 12 * f, 400.0) for f in range(11)}
+    assert dribble.crossed_over(m, across, 0, 10)
+    assert not dribble.crossed_over(m, {f: across[f] for f in (0, 1, 10)}, 0, 10)          # unseen on the way
+    assert not dribble.crossed_over(m, {f: (hip + 60, 400.0) for f in range(11)}, 0, 10)
+
+
+def test_a_fast_run_already_under_way_has_no_time_to_top_speed():
+    ms = run("basketball", "fast_break", runner_frames(90, speed=12))["events"][0]["measurements"]
+    assert ms["time_to_top"]["value"] is None and ms["acceleration"]["value"] is None and ms["time_to_top"]["reason"]
 
 
 def test_somebody_far_behind_is_not_counted_as_near():
@@ -605,7 +641,7 @@ def test_dribble_reports_who_is_near_and_a_fast_run_how_it_ends():
     d = run("basketball", "dribbling", dribbler())["events"][0]["measurements"]
     assert d["spacing"]["value"] is None and d["time_close"]["value"] is None and d["spacing"]["reason"]
     f = run("basketball", "fast_break", runner_frames(90, speed=12))["events"][0]["measurements"]
-    assert f["time_to_top"]["value"] >= 0 and {"deceleration", "spacing"} <= set(f)
+    assert {"time_to_top", "deceleration", "spacing"} <= set(f)
 
 
 def test_stance_reports_the_speed_of_its_slides():

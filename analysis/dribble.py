@@ -33,6 +33,10 @@ DRIBBLE = {
     "gait_width": 0.8,      # ... and this far (torso lengths) is running; with pushes shallower than
     "gait_depth": 0.55,     # this the hands are taken to be swinging, not dribbling
     "ball_at_hand": 0.5,    # share of pushes with the ball at the hand that supports a dribble
+    "speed_smooth_s": 0.1,
+    "cross_width": 0.5,     # the ball moves at least this far across in a crossover, torso lengths
+    "cross_gap": 4,         # ... and is not unseen for more frames than this on the way
+    "turn_gap": 2,          # a bounce is only timed when the ball was seen just before and after it
 }
 L_EAR, R_EAR, NOSE = 3, 4, 0
 
@@ -43,7 +47,8 @@ def pumps(m):
     for side, (_, _, wri) in ARMS.items():
         down = (m.k[:, wri, 1] - m.hip[:, 1]) / m.s             # positive = under the hips
         chest = (m.k[:, wri, 1] - m.chest[:, 1]) / m.s          # positive = under the shoulders
-        speed = np.gradient(down) * m.fps
+        speed = np.gradient(m.smooth(down, DRIBBLE["speed_smooth_s"])) * m.fps
+        sure = m.b.conf[:, wri] >= 0.5
         elbow = m.elbow(side)
         for a, b in runs(np.isfinite(down)):
             if b - a < 4:
@@ -60,7 +65,8 @@ def pumps(m):
                 if not across <= depth or not elbow[bottom] - elbow[top] >= DRIBBLE["elbow_opens"]:
                     continue
                 out.append({"side": side, "top": int(top), "bottom": int(bottom), "depth": depth,
-                            "height": float(-down[top]), "speed": float(largest(speed[top:bottom + 1]))})
+                            "height": float(-down[top]),
+                            "speed": largest(speed[top:bottom + 1]) if sure[top:bottom + 1].mean() >= 0.8 else None})
     out.sort(key=lambda p: p["bottom"])
     # both hands going down together is a lift or a catch, not a dribble
     together = max(1, int(round(0.1 * m.fps)))
@@ -135,8 +141,8 @@ def dribble_event(m, group):
         mine = [p for p in group if p["side"] == side]
         ms[f"bounces_{name}"] = measure(f"Pushes with the {name} hand", len(mine), unit="count")
         ms[f"hand_speed_{name}"] = measure(f"Peak downward speed of the {name} hand",
-                                           largest([p["speed"] for p in mine]),
-                                           f"no push with the {name} hand", "torso lengths/s")
+                                           largest([p["speed"] for p in mine if p["speed"] is not None]),
+                                           f"no clearly seen push with the {name} hand", "torso lengths/s")
     joints = (L_HIP, R_HIP, ARMS[group[0]["side"]][2])
     ev = event(m, "dribble", "Dribble (estimated from the hands)", (a + b) // 2, a, b, ms, joints, view=view)
     ev["status"] = "estimated"
@@ -151,6 +157,44 @@ def requests(m, ev):
     size = float(quiet(np.nanmedian, m.s))
     return {m.start + i: (float(m.hip[i, 0]), float(m.hip[i, 1]), max(320.0, 5 * size))
             for i in range(a, min(m.n, b + 5)) if np.isfinite(m.hip[i]).all()}
+
+
+def _track(m, balls):
+    """{clip frame: (x, y)}: one ball per frame, the one that continues the path near the player."""
+    size = float(quiet(np.nanmedian, m.s))
+    out, last = {}, None
+    for f in sorted(balls):
+        i = f - m.start
+        if not 0 <= i < m.n or not np.isfinite(m.hip[i]).all():
+            continue
+        near = [(x, y) for _, x, y in sorted(balls[f], reverse=True) if abs(x - m.hip[i, 0]) <= 2 * size]
+        if not near:
+            continue
+        if last and f - last[0] <= DRIBBLE["cross_gap"]:
+            near.sort(key=lambda p: np.hypot(p[0] - last[1], p[1] - last[2]))
+        out[f] = near[0]
+        last = (f, *near[0])
+    return out
+
+
+def bounces(track, size):
+    """[(frame, x, y)] where the ball was seen going down and then up again (image y grows downwards)."""
+    frames, out = sorted(track), []
+    for a, f, b in zip(frames, frames[1:], frames[2:]):
+        if (f - a <= DRIBBLE["turn_gap"] and b - f <= DRIBBLE["turn_gap"]
+                and track[f][1] - track[a][1] > 0.05 * size and track[f][1] - track[b][1] > 0.05 * size):
+            out.append((f, *track[f]))
+    return out
+
+
+def crossed_over(m, track, first, second):
+    """True when the ball was followed from one side of the body to the other between two clip frames."""
+    size = float(quiet(np.nanmedian, m.s))
+    seen = [(f, (track[f][0] - m.hip[f - m.start, 0]) / size) for f in sorted(track) if first <= f <= second]
+    if len(seen) < 3 or any(b[0] - a[0] > DRIBBLE["cross_gap"] for a, b in zip(seen, seen[1:])):
+        return False
+    x = [v for _, v in seen]
+    return min(x) < 0 < max(x) and abs(x[-1] - x[0]) >= DRIBBLE["cross_width"]
 
 
 def confirm(m, ev, balls):
@@ -178,10 +222,12 @@ def confirm(m, ev, balls):
             if lowest:      # the ball at its lowest under this player; no time is given when it was not seen there
                 p["bounce_frame"] = max(lowest)[1]
             confirmed += 1
-            handled.append((p["hand"], at_hand[1] - m.hip[at_hand[0] - m.start, 0]))
+            handled.append((p["hand"], at_hand[0]))
         else:
             handled.append(None)
-    crossed = sum(1 for x, y in zip(handled, handled[1:]) if x and y and x[0] != y[0] and x[1] * y[1] < 0)
+    track = _track(m, balls)
+    crossed = sum(1 for x, y in zip(handled, handled[1:])
+                  if x and y and x[0] != y[0] and crossed_over(m, track, x[1], y[1]))
     share = confirmed / len(ev["pumps"])
     ev["ball"] = {"confirmed_pushes": confirmed, "pushes_with_ball_at_hand": touched, "pushes": len(ev["pumps"])}
     if share >= 0.5:
@@ -190,7 +236,16 @@ def confirm(m, ev, balls):
         ev["status"] = "uncertain"
         ev["note"] = "the ball model did not see a ball at the hand: this may be an arm movement, or a ball it missed"
     frontal = view_of(m) in ("front", "oblique")     # from the side, "across the body" is front to back
-    ev["measurements"]["crossovers"] = measure("Crossovers seen on the ball", crossed if confirmed and frontal else None,
+    first, last = ev["pumps"][0]["top_frame"], ev["pumps"][-1]["bottom_frame"] + int(0.5 * m.fps)
+    turned = [(y - m.hip[f - m.start, 1]) / size for f, _, y in bounces(track, size) if first <= f <= last]
+    enough = len(turned) >= 3
+    reason = "the ball was not seen turning at the floor often enough"
+    ev["measurements"]["ball_bounce_depth"] = measure(
+        "Ball below the hips at the bounce (median)", median(turned) if enough else None, reason, "torso lengths")
+    ev["measurements"]["ball_bounce_variation"] = measure(
+        "Spread of the bounce depth (lower = steadier)",
+        float(np.std(turned)) if enough else None, reason, "torso lengths")
+    ev["measurements"]["crossovers"] = measure("Crossovers seen on the ball", crossed if share >= 0.5 and frontal else None,
                                                "the ball was not followed well enough" if frontal
                                                else "crossovers need a front or angled view", "count")
     return ev

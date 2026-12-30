@@ -4,6 +4,8 @@ analyse(clip, sport, mode, ...) works on tracked keypoints only, so it can be te
 The optional `ball(requests)` callable returns ball sightings {clip frame: [(score, x, y)]} with the
 camera movement removed. Nothing here judges technique as good or bad: there are no validated limits.
 """
+import warnings
+
 import numpy as np
 
 from analysis import ballflight, cues, dribble, stance
@@ -24,8 +26,35 @@ def _best(person, find):
     return [x for m in person.stretches for x in ((m, f) for f in find(m))]
 
 
+# A painted figure, poster or statue is detected as a person but never changes its pose or place.
+PICTURE = {"pose_change": 0.05, "travel": 0.3, "min_s": 0.5}
+_JOINTS = [L_SHO, R_SHO, 7, 8, L_WRI, R_WRI, L_HIP, R_HIP, L_KNE, R_KNE, L_ANK, R_ANK]
+
+
+def is_picture(person):
+    """True when this "person" stayed perfectly still in every stretch long enough to tell."""
+    told = False
+    for m in person.stretches:
+        if m.n < PICTURE["min_s"] * m.fps:
+            continue
+        rel = (m.k[:, _JOINTS] - m.hip[:, None]) / m.s[:, None, None]
+        rel = np.where((m.b.conf[:, _JOINTS] >= 0.5)[:, :, None], rel, np.nan)
+        away = np.hypot(*((m.hip - np.nanmedian(m.hip, axis=0)) / np.nanmedian(m.s)).T)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            # the median joint: a painting partly hidden behind lettering has a few joints that jitter
+            change, travel = np.nanmedian(np.hypot(*np.nanstd(rel, axis=0).T)), np.nanpercentile(away, 95)
+        if not (change < PICTURE["pose_change"] and travel < PICTURE["travel"]):
+            return False
+        told = True
+    return told
+
+
 def _pick(clip, person, score, what, fallback=True):
     found = people(clip)
+    if clip.get("skip_pictures") and person == "auto":
+        # only where somebody is moving: a lone player holding still must not be thrown away
+        found = [p for p in found if not is_picture(p)] or found
     status, pick, reason = choose(found, person, score, what, fallback)
     return {"people": found, "status": status, "pick": pick, "reason": reason, "events": [], "summary": {}, "notes": []}
 
@@ -48,6 +77,9 @@ def _dribbling(clip, person, height, ball):
             dribble.confirm(m, ev, ball(dribble.requests(m, ev)))
         else:
             ev["measurements"]["crossovers"] = measure("Crossovers seen on the ball", None, NEEDS_BALL, "count")
+            for key, name in (("ball_bounce_depth", "Ball below the hips at the bounce (median)"),
+                              ("ball_bounce_variation", "Spread of the bounce depth (lower = steadier)")):
+                ev["measurements"][key] = measure(name, None, NEEDS_BALL, "torso lengths")
         others, first, last = _others(res), ev["start_frame"], ev["end_frame"]
         gaps = [_spacing(m, others, f, f) for f in range(first, last + 1)]
         known = [g for g in gaps if g is not None]
@@ -300,13 +332,16 @@ def _goalkeeper(clip, person, height, ball):
     return res
 
 
+FAST_RUN = 2.5             # torso lengths/s: faster than this across the picture is a fast run
+
+
 def _sprints(m):
     """[(first, last, direction)] of fast movement across the picture."""
     v = m.speed_x(0.4)
     out = []
     for d in (1, -1):
         with np.errstate(invalid="ignore"):
-            fast = d * v >= 2.5
+            fast = d * v >= FAST_RUN
         out += [(a, b, d) for a, b in runs(fast) if (b - a + 1) / m.fps >= 0.6]
     return sorted(out)
 
@@ -324,6 +359,9 @@ def _fast_break(clip, person, height, ball):
         running = find_running(m.b)
         inside = running and running["start_frame"] - m.start <= b and running["end_frame"] - m.start >= a
         start = max(0, a - int(0.5 * m.fps))
+        before = v[start:a]
+        from_slow = bool(np.isfinite(before).sum() >= 0.2 * m.fps and np.nanmin(before) < 0.6 * FAST_RUN)
+        no_start = "the run was already under way when this person came into view"
         rise = v[start:peak + 1]
         ok = np.isfinite(rise)
         accel = float(np.polyfit(np.arange(len(rise))[ok] / m.fps, rise[ok], 1)[0]) if ok.sum() >= 5 else None
@@ -331,14 +369,15 @@ def _fast_break(clip, person, height, ball):
         ok = np.isfinite(fall)
         slowing = -float(np.polyfit(np.arange(len(fall))[ok] / m.fps, fall[ok], 1)[0]) if ok.sum() >= 5 else None
         ms = {"speed_top": measure("Fastest speed across the picture", float(v[peak]), unit="torso lengths/s"),
-              "time_to_top": measure("Time from the start of the fast run to the fastest point", (peak - a) / m.fps,
-                                     unit="s"),
+              "time_to_top": measure("Time from the start of the fast run to the fastest point",
+                                     (peak - a) / m.fps if from_slow else None, no_start, "s"),
               "deceleration": measure("Slowing down after the fastest point",
                                       slowing if slowing is not None and slowing > 0 else None,
                                       "no slowing down was seen", "torso lengths/sÂ²"),
               "spacing": _nearest(m, _others(res), m.start + a, m.start + b),
               "speed_mean": measure("Speed (median)", median(v[a:b + 1]), unit="torso lengths/s"),
-              "acceleration": measure("Acceleration up to the fastest point", accel, unit="torso lengths/s²"),
+              "acceleration": measure("Acceleration up to the fastest point", accel if from_slow else None, no_start,
+                                      "torso lengths/s²"),
               "distance": measure("Distance across the picture", float(abs(m.hip[b, 0] - m.hip[a, 0]) / m.s[peak]), unit="torso lengths"),
               "cadence": measure("Step rate", running["measurements"]["cadence"]["value"] if inside else None,
                                  "running steps were not recognised", "steps/min"),
@@ -347,6 +386,10 @@ def _fast_break(clip, person, height, ball):
                                    peak, a, b, ms, BODY,
                                    phases=[("acceleration", a, peak), ("after the fastest point", peak + 1, b)]))
     res["events"].sort(key=lambda e: e["start_frame"])
+    ways = [e["label"].rsplit(" ", 1)[-1] for e in res["events"]]
+    if len(ways) > 1:
+        res["summary"] = {"turnarounds": measure("Changes of running direction between fast runs",
+                                                 sum(a != b for a, b in zip(ways, ways[1:])), unit="count")}
     return res
 
 
@@ -608,6 +651,8 @@ MODES = {
 def analyse(clip, sport, mode, person="auto", height=None, ball=None):
     """Everything about a tracked clip for one event mode."""
     spec = MODES[(sport, mode)]
+    if sport == "basketball":
+        clip = {**clip, "skip_pictures": True}
     res = spec["run"](clip, person, height, ball)
     for i, e in enumerate(res["events"]):
         e["number"] = i + 1

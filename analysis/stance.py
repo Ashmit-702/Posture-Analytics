@@ -56,6 +56,10 @@ def slides(m, sig, view):
             moving = direction * sig["vx"] >= STANCE["slide_speed"]
         for a, b in runs(moving):
             if (b - a + 1) / m.fps >= STANCE["slide_s"]:
+                if gait(m, a, b)[0] >= STANCE["gait_swaps"] and (median(np.abs(sig["vx"][a:b + 1])) or 0) >= STANCE["gait_speed"]:
+                    continue                                        # walking or running across the picture
+                if not (median(sig["knee"][a:b + 1]) or 0) >= STANCE["knee_bend"]:
+                    continue                                        # upright movement is not a defensive slide
                 close = quiet(np.nanmin, sig["gap"][a:b + 1])
                 out.append((a, b, direction, bool(close < STANCE["feet_together"])))
     return sorted(out)
@@ -73,7 +77,8 @@ def slide_measurements(m, sig, found, first=0, last=None):
             speeds += list(v)
             distance += float(v.sum()) / m.fps
     reason = "sideways footwork needs a front or angled view" if found is None else "no sideways movement was seen"
-    return {"slide_speed": measure("Fastest sideways speed", max(speeds, default=None), reason, "torso lengths/s"),
+    top = float(np.percentile(speeds, 90)) if speeds else None
+    return {"slide_speed": measure("Sideways speed (90th percentile)", top, reason, "torso lengths/s"),
             "slide_distance": measure("Distance moved sideways", distance if speeds else None, reason, "torso lengths")}
 
 

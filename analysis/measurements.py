@@ -81,16 +81,20 @@ METRICS = {
         "joints": "both hips, knees, ankles",
         "limits": "From the front, knee bend is under-read; only a large difference means something. Not judged."},
     "launch_angle": {
-        "name": "Ball launch angle (reference 45-48 deg)", "unit": "deg", "views": ("side",),
-        "definition": "Direction of the ball just after the release, above level, in the picture.",
-        "method": "Parabola fitted to the ball sightings in the first 0.45 s of flight.",
+        "name": "Release angle of the ball", "unit": "deg", "views": ("side",),
+        "definition": "Direction of the ball as it leaves the hand, above level, in the picture. Not the entry angle.",
+        "method": "Gravity parabola fitted to the ball sightings, read where it leaves the hand.",
         "joints": "none (needs the ball model)",
-        "limits": "Needs the optional ball model, a still camera and a side view: at an angle it reads too high. Not judged: "
-                  "45-48 deg is a coaching reference for the shot arc, and the best angle depends on the shooter's "
-                  "height and distance. It is not the angle at which the ball enters the rim."},
+        "limits": "Needs the optional ball model, a still camera and a side view: at an angle it reads too high. "
+                  "Not judged: the best release angle depends on the shooter's height and distance."},
+    "entry_angle": {
+        "name": "Entry angle into the rim", "unit": "deg", "views": ("side",),
+        "definition": "Direction of the ball as it comes down to the rim. Coaching references cite about 45-48 deg.",
+        "method": "Not measured: the rim is not detected.",
+        "joints": "none", "limits": "Always unavailable."},
     "arc_height": {
         "name": "Shot arc height above the release", "unit": "torso lengths", "views": SIDE_ON,
-        "definition": "How far the ball climbs from its first sighting to the top of its arc.",
+        "definition": "How far the ball climbs from the release to the top of its arc.",
         "method": "Top of the fitted parabola, only when the ball was seen to reach it.",
         "joints": "none (needs the ball model)",
         "limits": "Body-relative, not metres. Not judged."},
@@ -274,10 +278,14 @@ class ShotMeasurer:
         put("follow_through", [has_arm, has_rel], lambda: self._hold(wri))
         if "ball_launch" in self.shot:      # only when a ball model watched the shot
             angle, rise = self.shot["ball_launch"]
-            unseen = "the ball was not followed after the release"
-            put("launch_angle", [(angle is not None, unseen)], lambda: _result("launch_angle", angle, coverage=1.0))
-            put("arc_height", [(rise is not None, unseen if angle is None else "the top of the arc was not seen")],
+            unseen = "the ball's flight could not be followed from the hand"
+            open_flight = (self.shot.get("type") != "layup",
+                           "in a layup or dunk the ball meets the board or rim too soon to fit a free flight")
+            put("launch_angle", [open_flight, (angle is not None, unseen)],
+                lambda: _result("launch_angle", angle, coverage=1.0))
+            put("arc_height", [open_flight, (rise is not None, unseen if angle is None else "the top of the arc was not seen")],
                 lambda: _result("arc_height", rise, coverage=1.0))
+            out["entry_angle"] = _result("entry_angle", reason="the rim is not detected")
         jump = self.shot["jump_height"]
         put("jump_height", [(jump is not None, self.shot["events"]["landing"]["note"] or "no jump was measured")],
             lambda: _result("jump_height", jump, coverage=1.0, frame=self.rel + b.start))

@@ -68,6 +68,7 @@ Joint angles from 2D pose are typically off by [4 to 7 degrees](https://pmc.ncbi
   model (below) the release is taken from the ball when it is watched leaving the hand
   (`confirmed_by_ball: true`). When the ball is still seen in the hand after the arm estimate, the release is moved
   to that frame (not marked confirmed). The detector often does not see the ball, and then nothing changes.
+  A fitted flight that starts at the hand (see below) also confirms the release.
 - Angles are angles in the picture, not 3D joint angles. "Side" and "front" are accepted up to roughly 40 and 35 degrees off, which makes lean and bend look smaller.
 - A shot whose arm never opens beyond 125 degrees is not recognised as a shot.
 - Shots mostly hidden behind another player or an object are missed.
@@ -147,14 +148,31 @@ Handball is described in docs/handball.md; football was archived (archive/footba
 - **Fast break** (`mode=fast_break`): runs across the picture, with speed, acceleration, distance, step rate and
   lean. It cannot tell a fast break from another fast run. **Pick-and-roll pacing is not analysed**: teams and roles
   are not identified.
-- **Launch angle and arc** (shooting mode, only with the optional ball model): direction of the ball just after the
-  release (side view only: at an angle it reads too high) and height of the arc above it (side or angled view).
-  45-48 deg is shown as a coaching reference and is not judged. Without the model, or when the ball is not
-  followed, there is no value. Not validated against measured trajectories.
+- **Release angle and arc** (shooting mode, only with the optional ball model). The whole frame and four parts of
+  it are searched for the ball around the shot, and a gravity parabola that starts at the shooter's hand is fitted.
+  - *Release angle*: direction of the ball as it leaves the hand, side view only (at an angle it reads too high).
+  - *Arc height*: top of the flight above the release, in torso lengths (side or angled view).
+  - *Entry angle* (the "shooting arc" for which coaches often cite 45-48 deg): **never measured**, the rim is not
+    detected.
+  - Not given for layups and dunks, or when the ball leaves the picture, is blurred too often or is seen from the
+    front. Not validated against measured trajectories. A flight also supplies the release frame when the older
+    check finds none. The extra search adds five ball-model passes per frame for about 1.4 s around each shot.
 
 A dribble also reports the distance to the nearest person at a similar depth and the share of time they are within
-1.5 torso lengths: proximity, not proof of defensive pressure. A fast run reports time to the fastest point and
-slowing down; a stance the speed and distance of its slides. All are distances in the picture, not court positions.
+1.5 torso lengths: proximity, not proof of defensive pressure. With the ball model it reports the bounce depth and
+its spread, and a crossover count only when at least half the pushes were confirmed and the ball was followed from
+one side of the body to the other. The ball is often not seen during a dribble, and these then have no value.
+
+A fast run reports slowing down, and time to the fastest point and acceleration only when the run was seen starting.
+A stance reports the speed (90th percentile) and distance of its slides; walking, running and upright movement are
+not slides. All are distances in the picture, not court positions.
+
+A detected figure that never changes pose or place (a painting, poster or statue) is ignored in auto mode when
+someone else is moving. A real player crouching to catch a ball can still be reported as a stance.
+
+**Pick-and-roll is not analysed.** It needs the ball handler, the screener and both teams. The ball is often lost
+during dribbles, shirt colours do not reliably give teams, screen contact cannot be seen from one camera, and there
+is no labelled pick-and-roll footage to test against.
 
 ## GPU
 

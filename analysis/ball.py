@@ -103,38 +103,92 @@ def held_until(balls, hands, torso, estimate, fps):
     return last if after >= 2 else None
 
 
-# A shot's flight just after the release, for the launch angle and the arc.
-LAUNCH = {"window_s": 1.0, "fit_s": 0.45, "min_sightings": 5, "start_reach": 2.0, "max_error": 0.15}
+# A shot's flight, for the release angle and the arc: a gravity parabola through the sightings.
+FLIGHT = {
+    "before_s": 0.2,            # search from this long before the release estimate ...
+    "after_s": 1.2,             # ... to this long after it
+    "fit_error": 0.2,           # a sighting this close to the parabola belongs to it, torso lengths
+    "min_sightings": 6,
+    "min_span_s": 0.2,
+    "max_gap_s": 0.6,           # a longer blind spell splits the path
+    "min_travel": 1.5,          # a ball lying still is not in flight
+    "gravity": (8.0, 45.0),     # torso lengths/s^2; a free ball in real time is about 20
+    "start_reach": 0.8,         # the parabola must come this close to a hand around the release
+    "tries": 1500,
+    "per_frame": 6,
+}
 
 
-def flight(balls, release, hand, torso, fps):
-    """[(frame, x, y)] of the ball leaving `hand` (x, y) after the release frame, or []."""
-    after = {f: balls[f] for f in balls if release < f <= release + LAUNCH["window_s"] * fps and balls[f]}
-    near = [p for p in (paths(after, torso) if after else [])
-            if np.hypot(p[0][1] - hand[0], p[0][2] - hand[1]) <= LAUNCH["start_reach"] * torso]
-    return max(near, key=len, default=[])
+def flight(balls, estimate, hands, torso, fps):
+    """The free flight that starts at the shooter's hand, or None.
 
-
-def launch(path, torso, fps):
-    """(angle above level in degrees, rise above the first sighting in torso lengths or None).
-
-    (None, None) when the sightings do not form a clear free flight. The rise is given only when
-    the ball was seen to reach the top of its arc.
+    balls: {frame: [(score, x, y)]}. Returns {"release": frame where the path leaves the hand,
+    "angle": degrees above level at that moment, "rise": height of the top above it in torso
+    lengths (None when the top was not seen), "touching": the path was at the hand then, "path": [(frame, x, y)]}.
     """
-    if len(path) < LAUNCH["min_sightings"] or not torso > 0:
-        return None, None
-    f, x, y = (np.array(v, float) for v in zip(*path))
-    t = (f - f[0]) / fps
-    first = t <= LAUNCH["fit_s"]
-    if first.sum() < LAUNCH["min_sightings"]:
-        return None, None
-    a, b, c = np.polyfit(t[first], y[first], 2)          # image y grows downwards: a > 0 is gravity
-    vx, x0 = np.polyfit(t[first], x[first], 1)
-    error = np.sqrt(np.mean((np.polyval([a, b, c], t[first]) - y[first]) ** 2
-                            + (np.polyval([vx, x0], t[first]) - x[first]) ** 2)) / torso
-    if not a > 0 or error > LAUNCH["max_error"] or not -b > 0:
-        return None, None
-    angle = float(np.degrees(np.arctan2(-b, abs(vx))))
-    top = -b / (2 * a)
-    rise = float((c - np.polyval([a, b, c], top)) / torso) if top <= t[-1] else None
-    return angle, rise
+    if not torso > 0:
+        return None
+    lo, hi = estimate - FLIGHT["before_s"] * fps, estimate + FLIGHT["after_s"] * fps
+    pts = np.array([(f, x, y) for f in sorted(balls) if lo <= f <= hi
+                    for _, x, y in sorted(balls[f], reverse=True)[:FLIGHT["per_frame"]]], float)
+    need = FLIGHT["min_sightings"]
+    if len(pts) < need:
+        return None
+    t = (pts[:, 0] - estimate) / fps
+    rng = np.random.default_rng(0)
+    best, best_score = None, (0, 0.0)
+    for _ in range(FLIGHT["tries"]):
+        pick = rng.choice(len(pts), 3, replace=False)
+        if len(set(pts[pick, 0])) < 3:
+            continue
+        ya = np.polyfit(t[pick], pts[pick, 2], 2)
+        if not FLIGHT["gravity"][0] <= 2 * ya[0] / torso <= FLIGHT["gravity"][1]:
+            continue
+        xa = np.polyfit(t[pick], pts[pick, 1], 1)
+        err = np.hypot(np.polyval(xa, t) - pts[:, 1], np.polyval(ya, t) - pts[:, 2]) / torso
+        nearest = {}                                    # at most one sighting per frame
+        for i in np.flatnonzero(err <= FLIGHT["fit_error"]):
+            f = pts[i, 0]
+            if f not in nearest or err[i] < err[nearest[f]]:
+                nearest[f] = i
+        frames, runs_ = sorted(nearest), []
+        for f in frames:                                # longest run without a long blind spell
+            if runs_ and f - runs_[-1][-1] <= FLIGHT["max_gap_s"] * fps + 1:
+                runs_[-1].append(f)
+            else:
+                runs_.append([f])
+        run = max(runs_, key=len, default=[])
+        if len(run) < need or (run[-1] - run[0]) / fps < FLIGHT["min_span_s"]:
+            continue
+        inliers = [nearest[f] for f in run]
+        score = (len(inliers), -float(err[inliers].mean()))
+        if score > best_score:
+            best, best_score = inliers, score
+    if best is None:
+        return None
+    ya, xa = np.polyfit(t[best], pts[best, 2], 2), np.polyfit(t[best], pts[best, 1], 1)
+    if not FLIGHT["gravity"][0] <= 2 * ya[0] / torso <= FLIGHT["gravity"][1]:
+        return None
+    if np.hypot(np.ptp(pts[best, 1]), np.ptp(pts[best, 2])) < FLIGHT["min_travel"] * torso:
+        return None
+    # where the path leaves the hand: the latest moment before the first sighting away that still touches it
+    start = []
+    for f, found in hands.items():
+        at = (f - estimate) / fps
+        if lo <= f <= pts[best[-1], 0] and found:
+            d = min(np.hypot(np.polyval(xa, at) - a, np.polyval(ya, at) - b) for a, b in found) / torso
+            if d <= FLIGHT["start_reach"]:
+                start.append((d, f))
+    if not start:
+        return None
+    touching = [f for d, f in start if d <= RELEASE["hold"]]
+    release = max(touching) if touching else min(start)[1]     # the last touch, as for a release
+    at = (release - estimate) / fps
+    vy = 2 * ya[0] * at + ya[1]
+    if not vy < 0:                                      # not going up when it leaves the hand
+        return None
+    top = -ya[1] / (2 * ya[0])
+    rise = (np.polyval(ya, at) - np.polyval(ya, top)) / torso if top <= t[best[-1]] else None
+    return {"release": int(release), "touching": bool(touching), "angle": float(np.degrees(np.arctan2(-vy, abs(xa[0])))),
+            "rise": None if rise is None else float(rise),
+            "path": [(int(f), float(x), float(y)) for f, x, y in pts[best]]}
