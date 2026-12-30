@@ -626,3 +626,31 @@ def test_a_launch_angle_from_the_ball_reaches_the_shot_and_is_absent_without_a_b
     assert shot["view"] in ("side", "oblique")
     assert measured(shot, "launch_angle") == 52 and measured(shot, "arc_height") == 3.1
     assert "launch_angle" not in analyse_people(clip, "auto", "auto", "auto")["shots"][0]["measurements"]
+
+
+def test_launch_angle_is_withheld_when_the_shot_is_not_seen_from_the_side():
+    from analysis.measurements import METRICS
+    assert METRICS["launch_angle"]["views"] == ("side",)
+
+
+def test_a_ball_still_in_the_hand_moves_the_release_later_but_does_not_confirm_it():
+    def held(found):
+        for body, raw in found:
+            raw["ball_held"] = raw["found"][raw["lead"]]["release"] + 4
+
+    clip = clip_of(player())
+    before = analyse_people(clip, "auto", "auto", "auto")["shots"][0]["events"]["release"]
+    after = analyse_people(clip, "auto", "auto", "auto", held)["shots"][0]["events"]["release"]
+    assert after["frame"] == before["frame"] + 4 and not after["confirmed_by_ball"]
+    assert "still in the hand" in after["note"]
+
+
+def test_held_until_needs_an_unbroken_hold_that_outlasts_the_arm_estimate():
+    from analysis import ball
+    hands = {f: [(0.0, 0.0)] for f in range(40)}
+    at_hand = lambda frames: {f: [(0.9, 5.0, 0.0)] for f in frames}
+    assert ball.held_until(at_hand(range(10, 27)), hands, 100.0, 20, 30.0) == 26
+    assert ball.held_until(at_hand(range(10, 22)), hands, 100.0, 20, 30.0) is None          # one frame is no evidence
+    assert ball.held_until(at_hand(range(28, 34)), hands, 100.0, 20, 30.0) is None          # caught afterwards
+    gone_and_back = {**at_hand([18, 19, 20]), **at_hand([29, 30])}
+    assert ball.held_until(gone_and_back, hands, 100.0, 20, 30.0) is None

@@ -66,7 +66,8 @@ Joint angles from 2D pose are typically off by [4 to 7 degrees](https://pmc.ncbi
 
 - Every release is an estimate from arm motion; for layups and dunks it is marked uncertain. With the optional ball
   model (below) the release is taken from the ball when it is watched leaving the hand
-  (`confirmed_by_ball: true`). The detector often does not see the ball, and then nothing changes.
+  (`confirmed_by_ball: true`). When the ball is still seen in the hand after the arm estimate, the release is moved
+  to that frame (not marked confirmed). The detector often does not see the ball, and then nothing changes.
 - Angles are angles in the picture, not 3D joint angles. "Side" and "front" are accepted up to roughly 40 and 35 degrees off, which makes lean and bend look smaller.
 - A shot whose arm never opens beyond 125 degrees is not recognised as a shot.
 - Shots mostly hidden behind another player or an object are missed.
@@ -147,8 +148,13 @@ Handball is described in docs/handball.md; football was archived (archive/footba
   lean. It cannot tell a fast break from another fast run. **Pick-and-roll pacing is not analysed**: teams and roles
   are not identified.
 - **Launch angle and arc** (shooting mode, only with the optional ball model): direction of the ball just after the
-  release and height of the arc above it, from a side or angled view. Without the model, or when the ball is not
+  release (side view only: at an angle it reads too high) and height of the arc above it (side or angled view).
+  45-48 deg is shown as a coaching reference and is not judged. Without the model, or when the ball is not
   followed, there is no value. Not validated against measured trajectories.
+
+A dribble also reports the distance to the nearest person at a similar depth and the share of time they are within
+1.5 torso lengths: proximity, not proof of defensive pressure. A fast run reports time to the fastest point and
+slowing down; a stance the speed and distance of its slides. All are distances in the picture, not court positions.
 
 ## GPU
 

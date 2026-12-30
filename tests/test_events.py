@@ -590,3 +590,25 @@ def test_launch_angle_and_arc_come_from_the_ball_flight_only():
     assert ball.launch(path[:8], torso, fps)[1] is None                     # the top was not seen
     assert ball.launch(path[:3], torso, fps) == (None, None)
     assert ball.launch([(f, 500 + 10 * f, 600.0) for f in range(1, 20)], torso, fps) == (None, None)   # no gravity
+
+
+def test_somebody_far_behind_is_not_counted_as_near():
+    from analysis.events import _spacing
+    me = motion_of(standing(30, at=600))
+    level = motion_of(standing(30, at=700))
+    far = motion_of([(kp * 0.4 + [380, 150], sc) for kp, sc in standing(30, at=600)])
+    assert _spacing(me, [far], 0, 29) is None
+    assert _spacing(me, [level, far], 0, 29) == pytest.approx(_spacing(me, [level], 0, 29))
+
+
+def test_dribble_reports_who_is_near_and_a_fast_run_how_it_ends():
+    d = run("basketball", "dribbling", dribbler())["events"][0]["measurements"]
+    assert d["spacing"]["value"] is None and d["time_close"]["value"] is None and d["spacing"]["reason"]
+    f = run("basketball", "fast_break", runner_frames(90, speed=12))["events"][0]["measurements"]
+    assert f["time_to_top"]["value"] >= 0 and {"deceleration", "spacing"} <= set(f)
+
+
+def test_stance_reports_the_speed_of_its_slides():
+    e = run("basketball", "defence", defender())["events"][0]["measurements"]
+    assert {"slide_speed", "slide_distance"} <= set(e)
+    assert (e["slide_speed"]["value"] is None) == bool(e["slide_speed"]["reason"])

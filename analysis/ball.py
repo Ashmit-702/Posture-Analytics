@@ -38,6 +38,7 @@ RELEASE = {
     "watch_s": 0.35,        # it must then stay away this long
     "min_away": 3,          # sightings away from the hand
     "gone": 0.9,            # and get at least this far
+    "held_gap": 3,          # frames the ball may be unseen while it stays in the hand
 }
 
 
@@ -76,6 +77,30 @@ def release(balls, hands, torso, estimate, fps):
             return f
     return None
 
+
+
+def held_until(balls, hands, torso, estimate, fps):
+    """The last frame after `estimate` in which the ball was still at the hand without a break, or None.
+
+    The release cannot be earlier than this. It may well be later: the detector loses fast balls.
+    """
+    if not torso > 0:
+        return None
+    last, after = None, 0
+    for f in sorted(f for f in balls if estimate - RELEASE["before_s"] * fps <= f <= estimate + RELEASE["after_s"] * fps):
+        near = hands.get(f)
+        if not balls[f] or not near:
+            continue
+        reach = min(np.hypot(x - a, y - b) for _, x, y in balls[f] for a, b in near) / torso
+        if reach <= RELEASE["hold"]:
+            if last is None and f > estimate + 0.1 * fps:
+                break                       # it only arrived after the arm motion: a catch or a rebound
+            if last is not None and f - last > RELEASE["held_gap"] + 1:
+                break
+            last, after = f, after + (f > estimate)
+        elif last is not None and reach >= RELEASE["gone"]:
+            break
+    return last if after >= 2 else None
 
 
 # A shot's flight just after the release, for the launch angle and the arc.

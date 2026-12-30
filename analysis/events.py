@@ -48,15 +48,39 @@ def _dribbling(clip, person, height, ball):
             dribble.confirm(m, ev, ball(dribble.requests(m, ev)))
         else:
             ev["measurements"]["crossovers"] = measure("Crossovers seen on the ball", None, NEEDS_BALL, "count")
+        others, first, last = _others(res), ev["start_frame"], ev["end_frame"]
+        gaps = [_spacing(m, others, f, f) for f in range(first, last + 1)]
+        known = [g for g in gaps if g is not None]
+        ev["measurements"]["spacing"] = _nearest(m, others, first, last)
+        ev["measurements"]["time_close"] = measure(
+            "Share of the dribble with another person close (opponent or not is unknown)",
+            100 * sum(g <= CLOSE for g in known) / len(known) if known else None,
+            "nobody else was followed at a similar distance from the camera", "%")
         res["events"].append(ev)
     return res
+
+
+# people whose torso looks this much smaller or larger are taken to be nearer or further from the camera
+SAME_DEPTH = (0.7, 1.4)
+CLOSE = 1.5             # torso lengths across the picture: about within reach
+
+
+def _others(res):
+    return [o for p in res["people"] if p is not res["pick"] for o in p.stretches]
+
+
+def _nearest(m, others, first, last):
+    return measure("Distance across the picture to the nearest other person (not a court distance)",
+                   _spacing(m, others, first, last), "nobody else was followed at a similar distance from the camera",
+                   "torso lengths")
 
 
 def _spacing(m, others, first, last):
     gaps = []
     for f in range(first, last + 1):
         i = f - m.start
-        near = [abs(o.hip[f - o.start, 0] - m.hip[i, 0]) for o in others if 0 <= f - o.start < o.n]
+        near = [abs(o.hip[f - o.start, 0] - m.hip[i, 0]) for o in others
+                if 0 <= f - o.start < o.n and SAME_DEPTH[0] <= o.s[f - o.start] / m.s[i] <= SAME_DEPTH[1]]
         near = [x for x in near if np.isfinite(x)]
         if near:
             gaps.append(min(near) / m.s[i])
@@ -78,9 +102,7 @@ def _defence(clip, person, height, ball):
         events, summary = stances(m)
         others = [o for p in res["people"] if p is not pick for o in p.stretches]
         for ev in events:
-            ev["measurements"]["spacing"] = measure(
-                "Distance across the picture to the nearest other person (not a court distance)",
-                _spacing(m, others, ev["start_frame"], ev["end_frame"]), "nobody else was followed then", "torso lengths")
+            ev["measurements"]["spacing"] = _nearest(m, others, ev["start_frame"], ev["end_frame"])
         res["events"] += events
         if not res["summary"] or len(m.b.kp) > res["summary"]["_frames"]:
             res["summary"] = {**summary, "_frames": m.n}
@@ -305,7 +327,16 @@ def _fast_break(clip, person, height, ball):
         rise = v[start:peak + 1]
         ok = np.isfinite(rise)
         accel = float(np.polyfit(np.arange(len(rise))[ok] / m.fps, rise[ok], 1)[0]) if ok.sum() >= 5 else None
+        fall = v[peak:min(m.n, b + int(0.5 * m.fps) + 1)]
+        ok = np.isfinite(fall)
+        slowing = -float(np.polyfit(np.arange(len(fall))[ok] / m.fps, fall[ok], 1)[0]) if ok.sum() >= 5 else None
         ms = {"speed_top": measure("Fastest speed across the picture", float(v[peak]), unit="torso lengths/s"),
+              "time_to_top": measure("Time from the start of the fast run to the fastest point", (peak - a) / m.fps,
+                                     unit="s"),
+              "deceleration": measure("Slowing down after the fastest point",
+                                      slowing if slowing is not None and slowing > 0 else None,
+                                      "no slowing down was seen", "torso lengths/sÂ²"),
+              "spacing": _nearest(m, _others(res), m.start + a, m.start + b),
               "speed_mean": measure("Speed (median)", median(v[a:b + 1]), unit="torso lengths/s"),
               "acceleration": measure("Acceleration up to the fastest point", accel, unit="torso lengths/s²"),
               "distance": measure("Distance across the picture", float(abs(m.hip[b, 0] - m.hip[a, 0]) / m.s[peak]), unit="torso lengths"),

@@ -61,6 +61,22 @@ def slides(m, sig, view):
     return sorted(out)
 
 
+def slide_measurements(m, sig, found, first=0, last=None):
+    """Speed and distance of the sideways movements inside frames first..last."""
+    last = m.n - 1 if last is None else last
+    speeds, distance = [], 0.0
+    for a, b, *_ in found or []:
+        a, b = max(a, first), min(b, last)
+        if b > a:
+            v = np.abs(sig["vx"][a:b + 1])
+            v = v[np.isfinite(v)]
+            speeds += list(v)
+            distance += float(v.sum()) / m.fps
+    reason = "sideways footwork needs a front or angled view" if found is None else "no sideways movement was seen"
+    return {"slide_speed": measure("Fastest sideways speed", max(speeds, default=None), reason, "torso lengths/s"),
+            "slide_distance": measure("Distance moved sideways", distance if speeds else None, reason, "torso lengths")}
+
+
 def footwork_measurements(found):
     reason = "sideways footwork needs a front or angled view"
     if found is None:
@@ -106,13 +122,15 @@ def stance_events(m, busy=()):
               "duration": measure("Time in the stance", (b - a + 1) / m.fps, unit="s")}
         found = slides(m, sig, view)
         ms.update(footwork_measurements(None if found is None else [f for f in found if f[0] <= b and f[1] >= a]))
+        ms.update(slide_measurements(m, sig, found, a, b))
         events.append(event(m, "stance", "Defensive stance", key, a, b, ms, LEG_JOINTS,
                             sure=view in ("front", "oblique") and m.steady(LEG_JOINTS, a, b), view=view))
     known = np.isfinite(sig["knee"])
     summary = {"time_in_stance": measure("Share of the visible time in a defensive stance",
                                          100 * float(low[known].mean()) if known.any() else None,
                                          "the legs were not visible", "%"),
-               **footwork_measurements(slides(m, sig, view))}
+               **footwork_measurements(slides(m, sig, view)),
+               **slide_measurements(m, sig, slides(m, sig, view))}
     return events, summary
 
 

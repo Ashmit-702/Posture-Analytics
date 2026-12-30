@@ -81,11 +81,13 @@ METRICS = {
         "joints": "both hips, knees, ankles",
         "limits": "From the front, knee bend is under-read; only a large difference means something. Not judged."},
     "launch_angle": {
-        "name": "Ball launch angle", "unit": "deg", "views": SIDE_ON,
+        "name": "Ball launch angle (reference 45-48 deg)", "unit": "deg", "views": ("side",),
         "definition": "Direction of the ball just after the release, above level, in the picture.",
         "method": "Parabola fitted to the ball sightings in the first 0.45 s of flight.",
         "joints": "none (needs the ball model)",
-        "limits": "Needs the optional ball model and a still camera. Only right seen from the side. Not judged."},
+        "limits": "Needs the optional ball model, a still camera and a side view: at an angle it reads too high. Not judged: "
+                  "45-48 deg is a coaching reference for the shot arc, and the best angle depends on the shooter's "
+                  "height and distance. It is not the angle at which the ball enters the rim."},
     "arc_height": {
         "name": "Shot arc height above the release", "unit": "torso lengths", "views": SIDE_ON,
         "definition": "How far the ball climbs from its first sighting to the top of its arc.",

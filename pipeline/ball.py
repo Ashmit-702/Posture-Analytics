@@ -90,6 +90,8 @@ def find_releases(src, clip, found, detector, log=print):
         jobs.append((body, shot, estimate, torso, hands))
         for f, centre in centres.items():
             wanted.setdefault(f, []).append((n, centre, max(320.0, 4.0 * torso)))
+            if f > estimate:        # the ball in flight leaves the first crop
+                wanted[f].append((n, centre - [0, 2.0 * torso], max(640.0, 8.0 * torso)))
     balls = {}
     if wanted:
         last = max(wanted)
@@ -100,7 +102,12 @@ def find_releases(src, clip, found, detector, log=print):
                 x0, y0 = int(max(0, cx - side / 2)), int(max(0, cy - side / 2))
                 crop = frame[y0:int(cy + side / 2), x0:int(cx + side / 2)]
                 seen = detector(crop) if min(crop.shape[:2], default=0) >= 16 else []
-                balls.setdefault(n, {})[f] = [(s, x + x0 - camera[f][0], y + y0 - camera[f][1]) for s, x, y in seen]
+                there = balls.setdefault(n, {}).setdefault(f, [])
+                for s, x, y in seen:
+                    x, y = x + x0 - camera[f][0], y + y0 - camera[f][1]
+                    reach = 0.3 * jobs[n][3]                # the same ball seen in both crops
+                    if all(np.hypot(x - a, y - b) > reach for _, a, b in there):
+                        there.append((s, x, y))
     for n, (body, shot, estimate, torso, hands) in enumerate(jobs):
         shot["ball_launch"] = (None, None)      # watched; filled in when the flight is clear
         frame = evidence.release(balls.get(n, {}), hands, torso, estimate, fps)
@@ -112,3 +119,8 @@ def find_releases(src, clip, found, detector, log=print):
                 path = evidence.flight(balls[n], frame, held[0], torso, fps)
                 shot["ball_launch"] = evidence.launch(path, torso, fps)
             log(f"ball left the hand at frame {frame} (arm estimate {estimate})")
+        else:
+            held_to = evidence.held_until(balls.get(n, {}), hands, torso, estimate, fps)
+            if held_to is not None:
+                shot["ball_held"] = held_to - body.start
+                log(f"ball still in the hand at frame {held_to} (arm estimate {estimate})")

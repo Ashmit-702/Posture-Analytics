@@ -260,6 +260,10 @@ def finish(body, shot, arm, number, cfg=SHOT):
         rel = seen_leaving
     else:
         seen_leaving = None
+    held_to = shot.get("ball_held")             # the ball was still in the hand: the release is not earlier
+    held_to = held_to if seen_leaving is None and held_to is not None and rel < held_to < body.n else None
+    if held_to is not None:
+        rel = held_to
     a, b = shot["region"]
     arms = {s: body.arm(s) for s in SIDES}
     apart = body.hands_apart()
@@ -333,6 +337,8 @@ def finish(body, shot, arm, number, cfg=SHOT):
     if seen_leaving is not None:
         rel_ok, note = sure, "the ball was seen leaving the hand"
         strength = max(strength, shot["confidence"])
+    elif held_to is not None:
+        note = "the ball was still in the hand when the arm motion suggested the release; it may leave later"
     ev["release"] = _event(body, rel, "estimated" if rel_ok else "uncertain", strength, note)
     ev["release"]["uncertainty_frames"] = int(max(2, np.ceil(cfg["release_uncertainty_s"] * fps)))
     ev["release"]["confirmed_by_ball"] = seen_leaving is not None
